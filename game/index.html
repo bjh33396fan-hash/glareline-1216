@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GLARELINE — ride the turning shade at noon</title>
+<meta name="description" content="GLARELINE: a top-down stealth game in a noon salt works. Six salt pans, twenty-seven glare-wardens, fourteen turning sail-shadows, thirty-six covers and eighteen salt treasures. The only shade is the shadow of a windmill sail: ride it, or cross the white glare unseen, steal the black salt heart and reach the exit gate.">
+<style>
+  html, body { margin: 0; padding: 0; background: #10262e; min-height: 100%; }
+  body { display: grid; place-items: center; font-family: Georgia, serif; }
+  #wrap { width: min(1280px, 100vw); }
+  canvas { display: block; width: 100%; height: auto; background: #f6ead0; }
+  #note { color: #f7ecd2; text-align: center; padding: 10px 16px 16px; font-size: 15px; }
+  #note b { color: #ffd23e; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="720" aria-label="GLARELINE stealth game"></canvas>
+  <div id="note"><b>GLARELINE</b> — at noon the only shade is a windmill sail's turning shadow. WASD move, SHIFT sneak, SPACE sprint, click throws a salt pouch, Q flashes a mirror, F plants a reed screen. Steal the black salt heart and leave unseen.</div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
