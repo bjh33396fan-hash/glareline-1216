@@ -41,6 +41,14 @@ function drawGround(ctx, game) {
   grad.addColorStop(1, '#eed9ae');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, VIEW.fieldW, VIEW.fieldH);
+  // Checker of worked pan cells: alternating warm tints give the flat salt a grid.
+  for (let cx = 0; cx < 6; cx += 1) {
+    for (let cy = 0; cy < 5; cy += 1) {
+      if ((cx + cy + game.levelIndex) % 2 === 0) continue;
+      ctx.fillStyle = 'rgba(214,178,116,.16)';
+      ctx.fillRect(cx * 163, cy * 122, 163, 122);
+    }
+  }
   // Pan levees: a loose grid of earthen banks.
   ctx.strokeStyle = 'rgba(178,132,72,.5)';
   ctx.lineWidth = 5;
@@ -63,6 +71,25 @@ function drawGround(ctx, game) {
   }
   ctx.fillStyle = 'rgba(170,120,60,.28)';
   for (let i = 0; i < 170; i += 1) ctx.fillRect(rand() * VIEW.fieldW, rand() * VIEW.fieldH, 3, 2);
+  // Salt-crystal sparkles and old cart ruts pressed into the crust.
+  ctx.strokeStyle = 'rgba(255,255,255,.85)';
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < 90; i += 1) {
+    const x = rand() * VIEW.fieldW;
+    const y = rand() * VIEW.fieldH;
+    ctx.beginPath();
+    ctx.moveTo(x - 4, y); ctx.lineTo(x + 4, y);
+    ctx.moveTo(x, y - 4); ctx.lineTo(x, y + 4);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(150,105,55,.4)';
+  ctx.lineWidth = 3;
+  for (const off of [-9, 9]) {
+    ctx.beginPath();
+    ctx.moveTo(-10, 452 + off);
+    ctx.bezierCurveTo(300, 410 + off, 640, 492 + off, VIEW.fieldW + 10, 430 + off);
+    ctx.stroke();
+  }
   for (let i = 0; i < 44; i += 1) {
     const x = 24 + rand() * (VIEW.fieldW - 48);
     const y = 24 + rand() * (VIEW.fieldH - 48);
@@ -100,6 +127,118 @@ function drawPools(ctx, game) {
     ctx.ellipse(p.x - p.rx * 0.25, p.y - p.ry * 0.25, p.rx * 0.45, p.ry * 0.4, -0.3, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255,220,232,.65)';
     ctx.fill();
+    // Brine glints: two bright arcs so pools read as liquid, not paint.
+    ctx.strokeStyle = 'rgba(255,255,255,.8)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, p.rx * 0.72, p.ry * 0.66, 0, Math.PI * 1.08, Math.PI * 1.52);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, p.rx * 0.5, p.ry * 0.44, 0, Math.PI * 0.12, Math.PI * 0.44);
+    ctx.stroke();
+  }
+}
+
+// Midground works buildings along the pan edges: storehouse, drying racks,
+// cart track and channel bridges, so each pan has built depth behind the play.
+function drawMidground(ctx, game) {
+  const flip = game.levelIndex % 2 === 1;
+  const hutX = flip ? 58 : VIEW.fieldW - 168;
+  // Salt storehouse with a gabled roof and stacked sacks.
+  ctx.fillStyle = 'rgba(120,85,45,.35)';
+  ctx.beginPath(); ctx.ellipse(hutX + 55, 104, 62, 12, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#e8dcc0';
+  ctx.fillRect(hutX, 52, 110, 52);
+  ctx.strokeStyle = '#8a6a3c'; ctx.lineWidth = 2.4;
+  ctx.strokeRect(hutX, 52, 110, 52);
+  ctx.beginPath();
+  ctx.moveTo(hutX - 10, 54); ctx.lineTo(hutX + 55, 18); ctx.lineTo(hutX + 120, 54); ctx.closePath();
+  ctx.fillStyle = '#b0563a'; ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#5d4326';
+  ctx.fillRect(hutX + 42, 70, 26, 34);
+  ctx.strokeStyle = 'rgba(138,106,60,.7)'; ctx.lineWidth = 1.6;
+  for (let i = 1; i < 4; i += 1) {
+    ctx.beginPath(); ctx.moveTo(hutX, 52 + i * 13); ctx.lineTo(hutX + 110, 52 + i * 13); ctx.stroke();
+  }
+  // Drying racks: posts with white salt sheets along the top edge.
+  const rackX = flip ? VIEW.fieldW - 330 : 220;
+  for (let r = 0; r < 3; r += 1) {
+    const x = rackX + r * 78;
+    ctx.strokeStyle = '#7a5a34'; ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(x, 78); ctx.lineTo(x, 30); ctx.moveTo(x + 62, 78); ctx.lineTo(x + 62, 30);
+    ctx.moveTo(x - 4, 32); ctx.lineTo(x + 66, 32);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,252,244,.92)';
+    ctx.fillRect(x + 4, 34, 54, 34);
+    ctx.strokeStyle = 'rgba(170,125,70,.55)'; ctx.lineWidth = 1.4;
+    ctx.strokeRect(x + 4, 34, 54, 34);
+    ctx.beginPath(); ctx.moveTo(x + 4, 51); ctx.lineTo(x + 58, 51); ctx.stroke();
+  }
+  // Cart track crossing the lower pan: twin rails on sleepers.
+  ctx.strokeStyle = 'rgba(110,80,45,.75)'; ctx.lineWidth = 3;
+  for (const off of [-8, 8]) {
+    ctx.beginPath();
+    ctx.moveTo(-6, 512 + off);
+    ctx.quadraticCurveTo(VIEW.fieldW / 2, 478 + off, VIEW.fieldW + 6, 522 + off);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(140,105,60,.8)'; ctx.lineWidth = 4;
+  for (let i = 0; i < 22; i += 1) {
+    const t = i / 21;
+    const x = t * VIEW.fieldW;
+    const y = (1 - t) * (1 - t) * 512 + 2 * (1 - t) * t * 478 + t * t * 522;
+    ctx.beginPath(); ctx.moveTo(x, y - 13); ctx.lineTo(x, y + 13); ctx.stroke();
+  }
+  // Plank bridges over the brine channels.
+  for (const [bx, by, vertical] of [[132, 300, true], [620, 562, false]]) {
+    ctx.save();
+    ctx.translate(bx, by);
+    if (vertical) ctx.rotate(Math.PI / 2);
+    for (let i = -3; i <= 3; i += 1) {
+      ctx.fillStyle = i % 2 ? '#c9a468' : '#b98f52';
+      ctx.fillRect(i * 13 - 6, -26, 12, 52);
+      ctx.strokeStyle = 'rgba(90,64,32,.6)'; ctx.lineWidth = 1.2;
+      ctx.strokeRect(i * 13 - 6, -26, 12, 52);
+    }
+    ctx.restore();
+  }
+}
+
+// Foreground edge dressing only: sacks, barrels and reeds in the corners,
+// never over the play field's people or labels.
+function drawForeground(ctx, game) {
+  const corners = [[26, VIEW.fieldH - 8], [VIEW.fieldW - 26, VIEW.fieldH - 8]];
+  for (const [cx, cy] of corners) {
+    const dir = cx < VIEW.fieldW / 2 ? 1 : -1;
+    for (let i = 0; i < 3; i += 1) {
+      const x = cx + dir * i * 30;
+      const y = cy - (i === 1 ? 20 : 0);
+      ctx.beginPath();
+      ctx.ellipse(x, y - 14, 19, 16, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#e4d3ac'; ctx.fill();
+      ctx.strokeStyle = '#9a7a48'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x - 8, y - 27); ctx.quadraticCurveTo(x, y - 34, x + 8, y - 27);
+      ctx.stroke();
+    }
+    const bx = cx + dir * 104;
+    ctx.fillStyle = '#a8743f';
+    ctx.beginPath(); ctx.roundRect(bx - 15, cy - 44, 30, 44, 7); ctx.fill();
+    ctx.strokeStyle = '#6e4c26'; ctx.lineWidth = 2.2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(bx - 15, cy - 32); ctx.lineTo(bx + 15, cy - 32);
+    ctx.moveTo(bx - 15, cy - 12); ctx.lineTo(bx + 15, cy - 12);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(74,122,74,.9)'; ctx.lineWidth = 3;
+    for (let i = 0; i < 7; i += 1) {
+      const x = cx + dir * (140 + i * 9);
+      ctx.beginPath();
+      ctx.moveTo(x, cy);
+      ctx.quadraticCurveTo(x + dir * 6, cy - 34, x + dir * (10 + (i % 3) * 5), cy - 52 - (i % 3) * 9);
+      ctx.stroke();
+    }
   }
 }
 
@@ -532,6 +671,7 @@ export function drawField(ctx, game) {
   ctx.clip();
   drawGround(ctx, game);
   drawPools(ctx, game);
+  drawMidground(ctx, game);
   drawShadows(ctx, game);
   drawRoutes(ctx, game);
   drawCones(ctx, game);
@@ -591,6 +731,7 @@ export function drawField(ctx, game) {
     ctx.fill();
     ctx.stroke();
   }
+  drawForeground(ctx, game);
   drawObjectiveArrow(ctx, game);
   drawCallout(ctx, game);
   // Pan name plate.
