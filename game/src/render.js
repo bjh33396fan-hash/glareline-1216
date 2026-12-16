@@ -1,7 +1,7 @@
 // ROLE: drawing the noon salt works — glare, brine, sail-shade, cones, people.
 
 import { conePoints } from './vision.js';
-import { shadowWedges, sailAngle } from './sailshadow.js';
+import { shadowWedges, sailAngle, shadeSecondsLeft } from './sailshadow.js';
 
 export const VIEW = { top: 54, fieldW: 976, fieldH: 610, railX: 976, bottom: 664, w: 1280, h: 720 };
 
@@ -315,23 +315,14 @@ function drawWarden(ctx, guard, time) {
   ctx.fillRect(-10, -19, 20, 4);
   ctx.restore();
   ctx.restore();
-  // State badge above the head, never over the body.
-  const badge = guard.blind > 0 ? '✦' : guard.state === 'hunt' ? '!' : guard.suspicion > 30 ? '?' : '';
-  if (badge) {
-    ctx.beginPath();
-    ctx.arc(guard.x + 18, guard.y - 34, 11, 0, Math.PI * 2);
-    ctx.fillStyle = badge === '!' ? '#e8482c' : GOLD;
-    ctx.fill();
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = badge === '!' ? '#fff' : INK;
-    ctx.font = '900 14px Arial, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(badge, guard.x + 18, guard.y - 29);
-    ctx.textAlign = 'left';
-  }
-  if (guard.line && guard.lineTime > 0) label(ctx, guard.line, guard.x, guard.y - 48, INK, 12.5);
+  // Name tag above the head: who, what state, how suspicious — never over the body.
+  const symbol = guard.blind > 0 ? '✦'
+    : guard.state === 'hunt' ? '!'
+    : guard.state !== 'patrol' || guard.suspicion > 30 ? '?' : '·';
+  const pct = guard.suspicion > 0 ? ` ${Math.round(guard.suspicion)}%` : '';
+  const tagColor = guard.state === 'hunt' ? '#c22e18' : guard.suspicion > 30 ? '#9a6200' : INK;
+  label(ctx, `${guard.name} ${symbol}${pct}`, guard.x, Math.max(28, guard.y - 66), tagColor, 12.5);
+  if (guard.line && guard.lineTime > 0) label(ctx, guard.line, guard.x, guard.y - 44, INK, 12.5);
 }
 
 function drawPlayer(ctx, game) {
@@ -387,6 +378,23 @@ function drawPlayer(ctx, game) {
   ctx.restore();
   ctx.restore();
   label(ctx, p.inShade ? 'YOU — IN SHADE' : 'YOU', p.x, p.y - 42, '#8e2a1d', 12.5);
+  // Shade countdown: an arc that drains as the sail-shadow turns away,
+  // amber once the cover is about to slide off.
+  if (p.inShade) {
+    const seconds = shadeSecondsLeft(p.x, p.y, game.level.sails, game.time);
+    if (seconds !== null) {
+      const urgent = seconds < 2.5;
+      const frac = Math.max(0.04, Math.min(1, seconds / 5));
+      ctx.beginPath();
+      ctx.arc(p.x, p.y + 2, 36, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2);
+      ctx.strokeStyle = urgent ? '#f5a420' : 'rgba(20,160,140,.95)';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+      label(ctx, `SHADE ${seconds.toFixed(1)}s`, p.x, p.y + 56, urgent ? '#9a6200' : '#0d5c50', 12.5);
+    }
+  }
 }
 
 function drawHeartAndExit(ctx, game) {
@@ -434,6 +442,60 @@ function drawHeartAndExit(ctx, game) {
   ctx.textAlign = 'left';
   ctx.restore();
   label(ctx, 'EXIT GATE', ex, ey - 64, game.hasHeart ? '#1d6b40' : INK, 13.5);
+}
+
+// Edge-of-field guide arrow: where the current objective lies, and how far.
+function drawObjectiveArrow(ctx, game) {
+  const target = game.hasHeart ? game.level.exit : game.level.heart;
+  const name = game.hasHeart ? 'EXIT' : 'HEART';
+  const p = game.player;
+  const dx = target[0] - p.x;
+  const dy = target[1] - p.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 40) return;
+  const bearing = Math.atan2(dy, dx);
+  // Walk the ray from the player to the field edge (inset for the marker).
+  const inset = 40;
+  let t = Infinity;
+  if (dx > 0) t = Math.min(t, (VIEW.fieldW - inset - p.x) / dx);
+  if (dx < 0) t = Math.min(t, (inset - p.x) / dx);
+  if (dy > 0) t = Math.min(t, (VIEW.fieldH - inset - p.y) / dy);
+  if (dy < 0) t = Math.min(t, (inset - p.y) / dy);
+  let mx = p.x + dx * t;
+  let my = p.y + dy * t;
+  // If the marker would sit on the target's own label, slide it along the edge.
+  if (Math.hypot(mx - target[0], my - target[1]) < 125) {
+    if (my <= inset + 2 || my >= VIEW.fieldH - inset - 2) {
+      mx += mx > VIEW.fieldW * 0.35 ? -155 : 155;
+    } else {
+      my += my > VIEW.fieldH * 0.35 ? -120 : 120;
+    }
+    mx = Math.max(72, Math.min(VIEW.fieldW - 72, mx));
+    my = Math.max(30, Math.min(VIEW.fieldH - 30, my));
+  }
+  const text = `${name} ${Math.round(dist / 16)}m`;
+  ctx.font = '900 14px Arial, sans-serif';
+  const w = ctx.measureText(text).width + 46;
+  ctx.beginPath();
+  ctx.roundRect(mx - w / 2, my - 16, w, 32, 9);
+  ctx.fillStyle = 'rgba(16,38,46,.92)';
+  ctx.fill();
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(mx - w / 2 + 17, my);
+  ctx.rotate(bearing);
+  ctx.beginPath();
+  ctx.moveTo(9, 0); ctx.lineTo(-7, -7); ctx.lineTo(-3, 0); ctx.lineTo(-7, 7);
+  ctx.closePath();
+  ctx.fillStyle = GOLD;
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = PAPER;
+  ctx.textAlign = 'center';
+  ctx.fillText(text, mx + 13, my + 5);
+  ctx.textAlign = 'left';
 }
 
 function drawCallout(ctx, game) {
@@ -529,6 +591,7 @@ export function drawField(ctx, game) {
     ctx.fill();
     ctx.stroke();
   }
+  drawObjectiveArrow(ctx, game);
   drawCallout(ctx, game);
   // Pan name plate.
   ctx.font = '900 19px Georgia, serif';
