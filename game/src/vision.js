@@ -1,79 +1,68 @@
-// ROLE: sight lines — vision cones clipped by salt mounds, reed screens and carts.
+// ROLE: line of sight — vision cones clipped by salt cover.
 
-export const CONE_RANGE = 228;
-export const CONE_HALF_ANGLE = 0.56;
+export const CONE_RANGE = 232;
+export const CONE_HALF = 0.55;
 
 export function angleGap(a, b) {
-  let gap = (a - b) % (Math.PI * 2);
-  if (gap > Math.PI) gap -= Math.PI * 2;
-  if (gap < -Math.PI) gap += Math.PI * 2;
-  return gap;
+  let d = a - b;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return Math.abs(d);
 }
 
 function segmentHitsCircle(x1, y1, x2, y2, cx, cy, r) {
   const dx = x2 - x1;
   const dy = y2 - y1;
   const len2 = dx * dx + dy * dy || 1;
-  const t = Math.max(0, Math.min(1, ((cx - x1) * dx + (cy - y1) * dy) / len2));
-  const px = x1 + dx * t - cx;
-  const py = y1 + dy * t - cy;
+  let t = ((cx - x1) * dx + (cy - y1) * dy) / len2;
+  t = Math.max(0, Math.min(1, t));
+  const px = x1 + t * dx - cx;
+  const py = y1 + t * dy - cy;
   return px * px + py * py < r * r;
 }
 
-function segmentHitsRect(x1, y1, x2, y2, rect) {
-  const left = rect.x - rect.w / 2;
-  const right = rect.x + rect.w / 2;
-  const top = rect.y - rect.h / 2;
-  const bottom = rect.y + rect.h / 2;
-  if (x2 > left && x2 < right && y2 > top && y2 < bottom) return true;
-  const edges = [
-    [left, top, right, top], [right, top, right, bottom],
-    [right, bottom, left, bottom], [left, bottom, left, top],
-  ];
-  for (const [ax, ay, bx, by] of edges) {
-    const den = (x2 - x1) * (by - ay) - (y2 - y1) * (bx - ax);
-    if (!den) continue;
-    const t = ((ax - x1) * (by - ay) - (ay - y1) * (bx - ax)) / den;
-    const u = ((ax - x1) * (y2 - y1) - (ay - y1) * (x2 - x1)) / den;
-    if (t > 0.02 && t < 0.98 && u >= 0 && u <= 1) return true;
+function segmentHitsRect(x1, y1, x2, y2, cover) {
+  const left = cover.x - cover.w / 2;
+  const right = cover.x + cover.w / 2;
+  const top = cover.y - cover.h / 2;
+  const bottom = cover.y + cover.h / 2;
+  const steps = 24;
+  for (let i = 1; i < steps; i += 1) {
+    const t = i / steps;
+    const x = x1 + (x2 - x1) * t;
+    const y = y1 + (y2 - y1) * t;
+    if (x > left && x < right && y > top && y < bottom) return true;
   }
   return false;
 }
 
-export function coverBlocksSight(x1, y1, x2, y2, covers) {
-  for (const cover of covers) {
-    if (cover.kind === 'mound') {
-      if (segmentHitsCircle(x1, y1, x2, y2, cover.x, cover.y, cover.r * 0.92)) return true;
-    } else if (segmentHitsRect(x1, y1, x2, y2, cover)) return true;
-  }
-  return false;
+export function sightBlocked(x1, y1, x2, y2, covers) {
+  return covers.some((cover) => (cover.kind === 'mound'
+    ? segmentHitsCircle(x1, y1, x2, y2, cover.x, cover.y, cover.r * 0.92)
+    : segmentHitsRect(x1, y1, x2, y2, cover)));
 }
 
-export function canSee(guard, target, covers, range = CONE_RANGE) {
-  const dx = target.x - guard.x;
-  const dy = target.y - guard.y;
+export function canSee(guard, tx, ty, covers) {
+  const dx = tx - guard.x;
+  const dy = ty - guard.y;
   const dist = Math.hypot(dx, dy);
-  if (dist > range) return { seen: false, dist };
-  if (dist > 34 && Math.abs(angleGap(Math.atan2(dy, dx), guard.facing)) > CONE_HALF_ANGLE) {
-    return { seen: false, dist };
-  }
-  if (coverBlocksSight(guard.x, guard.y, target.x, target.y, covers)) return { seen: false, dist };
-  return { seen: true, dist };
+  if (dist > CONE_RANGE) return false;
+  if (dist > 34 && angleGap(Math.atan2(dy, dx), guard.facing) > CONE_HALF) return false;
+  return !sightBlocked(guard.x, guard.y, tx, ty, covers);
 }
 
-// The cone the player sees: a fan of rays, each stopping at the first cover it meets.
-export function conePolygon(guard, covers, range = CONE_RANGE) {
-  const points = [{ x: guard.x, y: guard.y }];
-  const rays = 26;
+export function conePoints(guard, covers) {
+  const points = [[guard.x, guard.y]];
+  const rays = 28;
   for (let i = 0; i <= rays; i += 1) {
-    const angle = guard.facing - CONE_HALF_ANGLE + (2 * CONE_HALF_ANGLE * i) / rays;
-    let reach = range;
-    for (let step = 18; step <= range; step += 14) {
-      const x = guard.x + Math.cos(angle) * step;
-      const y = guard.y + Math.sin(angle) * step;
-      if (coverBlocksSight(guard.x, guard.y, x, y, covers)) { reach = step - 8; break; }
+    const angle = guard.facing - CONE_HALF + (2 * CONE_HALF * i) / rays;
+    let reach = CONE_RANGE;
+    for (let d = 26; d <= CONE_RANGE; d += 13) {
+      const x = guard.x + Math.cos(angle) * d;
+      const y = guard.y + Math.sin(angle) * d;
+      if (sightBlocked(guard.x, guard.y, x, y, covers)) { reach = d; break; }
     }
-    points.push({ x: guard.x + Math.cos(angle) * reach, y: guard.y + Math.sin(angle) * reach });
+    points.push([guard.x + Math.cos(angle) * reach, guard.y + Math.sin(angle) * reach]);
   }
   return points;
 }

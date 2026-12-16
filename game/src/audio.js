@@ -1,38 +1,64 @@
-// ROLE: synthesized sound — footsteps, near-miss heartbeat, alarm, salt clatter. No audio files.
+// ROLE: synthesized sound — footsteps, clatter, flash, alarm. No audio files.
 
 let ctx = null;
 let muted = false;
+
+function ensure() {
+  if (muted) return null;
+  try {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  } catch {
+    return null;
+  }
+}
+
+function tone(freq, dur, type = 'sine', gain = 0.08, slideTo = null) {
+  const ac = ensure();
+  if (!ac) return;
+  const osc = ac.createOscillator();
+  const amp = ac.createGain();
+  const now = ac.currentTime;
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+  amp.gain.setValueAtTime(gain, now);
+  amp.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  osc.connect(amp).connect(ac.destination);
+  osc.start(now);
+  osc.stop(now + dur);
+}
+
+function noiseBurst(dur, gain = 0.06, freq = 900) {
+  const ac = ensure();
+  if (!ac) return;
+  const buffer = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+  const src = ac.createBufferSource();
+  src.buffer = buffer;
+  const filter = ac.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = freq;
+  const amp = ac.createGain();
+  amp.gain.value = gain;
+  src.connect(filter).connect(amp).connect(ac.destination);
+  src.start();
+}
 
 export function toggleMute() {
   muted = !muted;
   return muted;
 }
 
-function tone(freq, dur, type = 'sine', gain = 0.05, slide = 0) {
-  if (muted) return;
-  try {
-    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state === 'suspended') ctx.resume();
-    const osc = ctx.createOscillator();
-    const amp = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, ctx.currentTime);
-    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), ctx.currentTime + dur);
-    amp.gain.setValueAtTime(gain, ctx.currentTime);
-    amp.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
-    osc.connect(amp).connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + dur);
-  } catch { /* sound is decoration; never break the game for it */ }
-}
-
 export const sfx = {
-  step: (wet) => tone(wet ? 210 : 130, 0.07, 'triangle', 0.018, -40),
-  clatter: () => { tone(880, 0.09, 'square', 0.03, -300); tone(1320, 0.12, 'square', 0.02, -500); },
-  flash: () => tone(1900, 0.16, 'sine', 0.05, 700),
-  heart: () => tone(58, 0.14, 'sine', 0.09),
-  alarm: () => { tone(660, 0.18, 'sawtooth', 0.045); tone(520, 0.22, 'sawtooth', 0.045); },
-  gem: () => { tone(1040, 0.1, 'sine', 0.04); tone(1560, 0.14, 'sine', 0.035); },
-  gate: () => { tone(392, 0.16, 'triangle', 0.05); tone(587, 0.24, 'triangle', 0.05); },
-  caught: () => tone(220, 0.4, 'sawtooth', 0.06, -140),
+  step: (wet) => noiseBurst(wet ? 0.16 : 0.07, wet ? 0.09 : 0.035, wet ? 600 : 1400),
+  clatter: () => { noiseBurst(0.22, 0.12, 2200); tone(320, 0.18, 'triangle', 0.05, 180); },
+  flash: () => tone(1560, 0.32, 'sine', 0.07, 2400),
+  heart: () => { tone(64, 0.16, 'sine', 0.14); setTimeout(() => tone(58, 0.14, 'sine', 0.11), 150); },
+  alarm: () => { tone(880, 0.22, 'square', 0.05, 660); setTimeout(() => tone(880, 0.22, 'square', 0.05, 660), 240); },
+  gem: () => { tone(1180, 0.14, 'sine', 0.07); setTimeout(() => tone(1760, 0.2, 'sine', 0.06), 90); },
+  gate: () => [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, 0.3, 'triangle', 0.08), i * 130)),
+  caught: () => tone(220, 0.5, 'sawtooth', 0.08, 90),
 };

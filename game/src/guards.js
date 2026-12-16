@@ -1,134 +1,166 @@
-// ROLE: glare-warden behaviour — patrol, suspicion, hunt, search, and giving up.
+// ROLE: glare-wardens — patrol, suspicion, investigation, hunt, and giving up.
 
-import { canSee, angleGap } from './vision.js';
-import { inSailShadow } from './sailshadow.js';
+import { canSee } from './vision.js';
+
+const LINES = {
+  suspicious: ['Something moved in the shade…', 'Who goes in the glare?', 'Hold on. Hold on.'],
+  investigate: ['What was that?', 'Checking the salt rows.', 'Noise, over there.'],
+  hunt: ['There — in the glare!', 'Stop! Salt thief!', 'I see the red cloak!'],
+  search: ['Lost them in the white…', 'Where did they slip to?', 'Keep watching the shade.'],
+};
 
 export function spawnGuards(level) {
-  return level.guards.map((spec, i) => ({
-    name: spec.name,
-    route: spec.route,
-    speed: spec.speed,
-    x: spec.route[0][0],
-    y: spec.route[0][1],
-    waypoint: 1 % spec.route.length,
-    facing: Math.atan2(spec.route[1][1] - spec.route[0][1], spec.route[1][0] - spec.route[0][0]),
+  return level.wardens.map((w, i) => ({
+    name: w.name,
+    route: w.route,
+    speed: w.speed,
+    x: w.route[0][0],
+    y: w.route[0][1],
+    waypoint: 1 % w.route.length,
+    facing: Math.atan2(w.route[1 % w.route.length][1] - w.route[0][1], w.route[1 % w.route.length][0] - w.route[0][0]),
     state: 'patrol',
     suspicion: 0,
-    wait: i * 0.7,
+    wait: 0,
     blind: 0,
+    seeing: false,
     memory: null,
     searchAt: null,
     searchTime: 0,
     line: '',
     lineTime: 0,
+    seed: i,
   }));
 }
 
-function turnToward(guard, angle, dt, rate = 2.6) {
-  const gap = angleGap(angle, guard.facing);
-  const step = Math.max(-rate * dt, Math.min(rate * dt, gap));
-  guard.facing += step;
-  return Math.abs(gap) < 0.08;
+function say(guard, kind) {
+  const options = LINES[kind];
+  guard.line = options[(guard.seed + Math.floor(guard.x + guard.y)) % options.length];
+  guard.lineTime = 2.4;
 }
 
-function walkToward(guard, x, y, dt, speed) {
-  const dx = x - guard.x;
-  const dy = y - guard.y;
+function turnToward(guard, angle, dt, rate = 3.2) {
+  let diff = angle - guard.facing;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  const step = Math.max(-rate * dt, Math.min(rate * dt, diff));
+  guard.facing += step;
+  return Math.abs(diff) < 0.08;
+}
+
+function moveToward(guard, tx, ty, speed, dt) {
+  const dx = tx - guard.x;
+  const dy = ty - guard.y;
   const dist = Math.hypot(dx, dy);
   if (dist < 6) return true;
-  turnToward(guard, Math.atan2(dy, dx), dt, 3.4);
-  guard.x += (dx / dist) * Math.min(dist, speed * dt);
-  guard.y += (dy / dist) * Math.min(dist, speed * dt);
-  return dist < 14;
+  turnToward(guard, Math.atan2(dy, dx), dt);
+  const step = Math.min(dist, speed * dt);
+  guard.x += (dx / dist) * step;
+  guard.y += (dy / dist) * step;
+  return dist - step < 6;
 }
 
 export function hearNoise(guard, x, y, radius) {
   if (guard.state === 'hunt' || guard.blind > 0) return;
-  if (Math.hypot(guard.x - x, guard.y - y) < radius) {
-    guard.state = 'investigate';
-    guard.searchAt = { x, y };
-    guard.suspicion = Math.max(guard.suspicion, 42);
-    guard.line = 'What was that?';
-    guard.lineTime = 1.6;
-  }
+  if (Math.hypot(guard.x - x, guard.y - y) > radius) return;
+  guard.state = 'investigate';
+  guard.searchAt = { x, y };
+  guard.suspicion = Math.max(guard.suspicion, 44);
+  say(guard, 'investigate');
 }
 
 export function updateGuard(guard, game, dt) {
-  const { player, covers, sails, time } = game;
+  const player = game.player;
   guard.lineTime = Math.max(0, guard.lineTime - dt);
   guard.blind = Math.max(0, guard.blind - dt);
+  guard.seeing = guard.blind <= 0 && canSee(guard, player.x, player.y, game.covers);
 
-  const sight = guard.blind > 0 ? { seen: false, dist: 999 } : canSee(guard, player, covers);
-  if (sight.seen) {
-    const shaded = inSailShadow(player.x, player.y, sails, time);
-    let rate = 58 * (1.25 - sight.dist / 300);
-    if (shaded) rate *= 0.24;
+  if (guard.seeing) {
+    const dist = Math.hypot(player.x - guard.x, player.y - guard.y);
+    let rate = 62 - dist * 0.16;
+    if (player.inShade) rate *= 0.24;
     if (player.stance === 'sneak') rate *= 0.55;
-    if (player.stance === 'sprint') rate *= 1.45;
-    guard.suspicion = Math.min(100, guard.suspicion + rate * dt);
+    if (player.stance === 'sprint') rate *= 1.5;
+    guard.suspicion = Math.min(100, guard.suspicion + Math.max(7, rate) * dt);
     guard.memory = { x: player.x, y: player.y };
     if (guard.suspicion >= 100 && guard.state !== 'hunt') {
       guard.state = 'hunt';
-      guard.line = 'There — in the glare!';
-      guard.lineTime = 2;
+      say(guard, 'hunt');
       game.onSpotted(guard);
-    } else if (guard.suspicion > 34 && guard.state === 'patrol') {
+    } else if (guard.suspicion > 36 && guard.state === 'patrol') {
       guard.state = 'suspicious';
-      guard.line = shaded ? 'Something moved in the shade…' : 'Who is that?';
-      guard.lineTime = 1.8;
+      say(guard, 'suspicious');
     }
-  } else {
-    const decay = guard.state === 'hunt' ? 7 : 15;
-    guard.suspicion = Math.max(0, guard.suspicion - decay * dt);
+  } else if (guard.state !== 'hunt') {
+    guard.suspicion = Math.max(0, guard.suspicion - 9 * dt);
   }
-  guard.seeing = sight.seen;
 
-  if (guard.state === 'hunt') {
-    const target = sight.seen ? player : guard.memory;
-    if (target) walkToward(guard, target.x, target.y, dt, guard.speed * 2.15);
-    if (!sight.seen && guard.suspicion < 55) {
-      guard.state = 'search';
-      guard.searchAt = guard.memory;
-      guard.searchTime = 3.2;
-      guard.line = 'Lost them. Search the pans.';
-      guard.lineTime = 2;
+  switch (guard.state) {
+    case 'patrol': {
+      if (guard.wait > 0) { guard.wait -= dt; break; }
+      const [tx, ty] = guard.route[guard.waypoint];
+      if (moveToward(guard, tx, ty, guard.speed, dt)) {
+        guard.waypoint = (guard.waypoint + 1) % guard.route.length;
+        guard.wait = 0.7;
+      }
+      break;
     }
-  } else if (guard.state === 'suspicious') {
-    if (guard.memory) turnToward(guard, Math.atan2(guard.memory.y - guard.y, guard.memory.x - guard.x), dt, 1.8);
-    if (guard.suspicion < 12) guard.state = 'patrol';
-    else if (guard.suspicion > 72 && guard.memory) {
-      guard.state = 'investigate';
-      guard.searchAt = guard.memory;
+    case 'suspicious': {
+      if (guard.memory) turnToward(guard, Math.atan2(guard.memory.y - guard.y, guard.memory.x - guard.x), dt, 2.2);
+      if (guard.suspicion < 14) guard.state = 'patrol';
+      else if (guard.suspicion > 72 && guard.memory) {
+        guard.state = 'investigate';
+        guard.searchAt = { ...guard.memory };
+      }
+      break;
     }
-  } else if (guard.state === 'investigate' || guard.state === 'search') {
-    if (guard.searchAt && walkToward(guard, guard.searchAt.x, guard.searchAt.y, dt, guard.speed * 1.35)) {
+    case 'investigate': {
+      const at = guard.searchAt || guard.memory;
+      if (!at || moveToward(guard, at.x, at.y, guard.speed * 1.35, dt)) {
+        guard.state = 'search';
+        guard.searchTime = 2.6;
+        say(guard, 'search');
+      }
+      break;
+    }
+    case 'search': {
+      guard.facing += Math.sin(game.time * 1.7 + guard.seed * 2.1) * dt * 1.5;
       guard.searchTime -= dt;
-      guard.facing += dt * 1.5;
+      guard.suspicion = Math.max(0, guard.suspicion - 6 * dt);
       if (guard.searchTime <= 0) {
         guard.state = 'patrol';
         guard.suspicion = Math.min(guard.suspicion, 18);
-        guard.searchAt = null;
       }
-    } else if (guard.state === 'investigate') {
-      guard.searchTime = 2.2;
+      break;
     }
-  } else {
-    if (guard.wait > 0) {
-      guard.wait -= dt;
-      guard.facing += Math.sin(time * 0.9 + guard.x) * dt * 0.35;
-    } else {
-      const [tx, ty] = guard.route[guard.waypoint];
-      if (walkToward(guard, tx, ty, dt, guard.speed)) {
-        guard.waypoint = (guard.waypoint + 1) % guard.route.length;
-        guard.wait = 1.1;
+    case 'hunt': {
+      const target = guard.seeing ? player : guard.memory;
+      if (target) {
+        const arrived = moveToward(guard, target.x, target.y, guard.speed * 1.85, dt);
+        if (!guard.seeing && arrived) {
+          guard.state = 'search';
+          guard.searchTime = 3.2;
+          guard.suspicion = 62;
+          say(guard, 'search');
+        }
+      } else {
+        guard.state = 'search';
+        guard.searchTime = 2.4;
       }
+      break;
     }
+    default:
+      guard.state = 'patrol';
+  }
+
+  // Standing in a sail-shadow also cools a warden who is only guessing.
+  if (!guard.seeing && player.inShade && guard.state === 'suspicious') {
+    guard.suspicion = Math.max(0, guard.suspicion - 7 * dt);
   }
 }
 
 export function worstState(guards) {
   if (guards.some((g) => g.state === 'hunt')) return 'HUNTING';
-  if (guards.some((g) => g.state === 'search' || g.state === 'investigate')) return 'SEARCHING';
-  if (guards.some((g) => g.state === 'suspicious' || g.suspicion > 34)) return 'SUSPICIOUS';
+  if (guards.some((g) => g.state === 'investigate' || g.state === 'search')) return 'SEARCHING';
+  if (guards.some((g) => g.state === 'suspicious' || g.suspicion > 30)) return 'SUSPICIOUS';
   return 'CALM';
 }

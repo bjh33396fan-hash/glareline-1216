@@ -10,11 +10,12 @@ function place(game, levelIndex, time, player, stance = 'sneak') {
   game.player.y = player[1];
   game.player.facing = player[2] ?? -0.4;
   game.player.stance = stance;
+  game.banner = null;
 }
 
 export function applyShot(game, name) {
   if (name === 'cover') {
-    // Pan 3: the red cloak on the edge of the turning shade, two cones crossing past it.
+    // Pan 3: red cloak on the edge of the turning shade, cones crossing past it.
     place(game, 2, 22.9, [452, 392, -0.5]);
     game.guards[0].x = 612; game.guards[0].y = 286; game.guards[0].facing = 2.55;
     game.guards[0].state = 'suspicious'; game.guards[0].suspicion = 68;
@@ -32,7 +33,7 @@ export function applyShot(game, name) {
     game.guards.forEach((guard, i) => { guard.suspicion = i === 1 ? 14 : 0; });
     game.callout = { text: 'RIDE THE TURNING SHADE', x: 488, y: 520, until: 999 };
   } else if (name === 'hunt') {
-    // Pan 6: spotted, hunted, and a salt pouch pulling a warden away.
+    // Pan 6: spotted, hunted, a salt pouch pulling a warden away.
     place(game, 5, 13.8, [520, 356, 0.25], 'sprint');
     game.elapsed = 118;
     game.hasHeart = true;

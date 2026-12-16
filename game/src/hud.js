@@ -23,7 +23,6 @@ export function formatTime(seconds) {
 
 export function drawHud(ctx, game) {
   const counts = countContent();
-  // Top objective bar.
   ctx.fillStyle = INK;
   ctx.fillRect(0, 0, VIEW.w, VIEW.top);
   ctx.fillStyle = GOLD;
@@ -31,10 +30,10 @@ export function drawHud(ctx, game) {
   ctx.fillText('GLARELINE', 18, 36);
   ctx.fillStyle = PAPER;
   ctx.font = '700 17px Arial, sans-serif';
-  const objective = game.hasHeart
-    ? 'Objective: reach the EXIT GATE unseen'
-    : 'Objective: steal the BLACK SALT HEART, then reach the exit';
-  ctx.fillText(objective, 196, 34);
+  ctx.fillText(
+    game.hasHeart ? 'Objective: reach the EXIT GATE unseen' : 'Objective: steal the BLACK SALT HEART, then reach the exit',
+    196, 34,
+  );
   ctx.textAlign = 'right';
   ctx.font = '900 21px Arial, sans-serif';
   ctx.fillStyle = '#fff';
@@ -44,7 +43,6 @@ export function drawHud(ctx, game) {
   ctx.fillText(game.spotted ? `SPOTTED ×${game.spotted}` : 'UNSEEN', 1258, 34);
   ctx.textAlign = 'left';
 
-  // Right evidence rail.
   const x = VIEW.railX;
   ctx.fillStyle = '#14333d';
   ctx.fillRect(x, VIEW.top, VIEW.w - x, VIEW.bottom - VIEW.top);
@@ -102,8 +100,8 @@ export function drawHud(ctx, game) {
     ctx.textAlign = 'right';
     ctx.font = '700 12.5px Arial, sans-serif';
     ctx.fillStyle = 'rgba(247,236,210,.75)';
-    const label = guard.blind > 0 ? 'BLINDED' : guard.state.toUpperCase();
-    ctx.fillText(guard.suspicion > 8 ? `${label} ${Math.round(guard.suspicion)}%` : label, x + 288, y);
+    const labelText = guard.blind > 0 ? 'BLINDED' : guard.state.toUpperCase();
+    ctx.fillText(guard.suspicion > 8 ? `${labelText} ${Math.round(guard.suspicion)}%` : labelText, x + 288, y);
     ctx.textAlign = 'left';
   }
 
@@ -157,19 +155,17 @@ export function drawHud(ctx, game) {
     ctx.textAlign = 'left';
   }
 
-  // Bottom tool and key bar.
   ctx.fillStyle = INK;
   ctx.fillRect(0, VIEW.bottom, VIEW.w, VIEW.h - VIEW.bottom);
   let tx = 16;
   for (const tool of TOOLS) {
-    const left = game.toolStock[tool.id];
     box(ctx, tx, VIEW.bottom + 9, 238, 38, 'rgba(255,255,255,.09)');
     ctx.fillStyle = GOLD;
     ctx.font = '900 13px Arial, sans-serif';
     ctx.fillText(tool.key, tx + 12, VIEW.bottom + 33);
     ctx.fillStyle = PAPER;
     ctx.font = '700 14.5px Arial, sans-serif';
-    ctx.fillText(`${tool.name} ×${left}`, tx + 66, VIEW.bottom + 33);
+    ctx.fillText(`${tool.name} ×${game.toolStock[tool.id]}`, tx + 66, VIEW.bottom + 33);
     tx += 250;
   }
   ctx.fillStyle = 'rgba(247,236,210,.85)';

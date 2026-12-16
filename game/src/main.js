@@ -1,7 +1,7 @@
 // ROLE: GLARELINE itself — noon salt works, turning sail-shadows, glare-wardens, one black salt heart.
 // Six salt pans, twenty-seven wardens, fourteen sail-shadows, thirty-six covers, eighteen treasures.
 
-import { LEVELS, WORLD, countContent } from './levels.js';
+import { LEVELS, WORLD, TOOLS, countContent } from './levels.js';
 import { spawnGuards, updateGuard, hearNoise } from './guards.js';
 import { inSailShadow } from './sailshadow.js';
 import { insideCover } from './vision.js';
@@ -28,7 +28,7 @@ const game = {
   hasHeart: false,
   spotted: 0,
   treasuresTaken: 0,
-  toolStock: { pouch: 4, mirror: 2, screen: 2 },
+  toolStock: {},
   rings: [],
   trail: [],
   projectiles: [],
@@ -42,6 +42,10 @@ const game = {
   refreshPlayerShade,
   onSpotted,
 };
+
+function resetTools() {
+  game.toolStock = Object.fromEntries(TOOLS.map((t) => [t.id, t.stock]));
+}
 
 function loadLevel(index, keepRun = false) {
   game.levelIndex = index;
@@ -62,7 +66,7 @@ function loadLevel(index, keepRun = false) {
   game.peakSuspicion = 0;
   if (!keepRun) {
     game.elapsed = 0;
-    game.toolStock = { pouch: 4, mirror: 2, screen: 2 };
+    resetTools();
   }
   game.mode = 'play';
   game.banner = { text: `Pan ${index + 1} — ${game.level.name}: ${game.level.sub}`, until: game.time + 3.4 };
@@ -187,18 +191,15 @@ function update(dt) {
   if (game.mode !== 'play') return;
   game.elapsed += dt;
 
-  const left = keys.has('a') || keys.has('arrowleft');
-  const right = keys.has('d') || keys.has('arrowright');
-  const up = keys.has('w') || keys.has('arrowup');
-  const down = keys.has('s') || keys.has('arrowdown');
-  let dx = (right ? 1 : 0) - (left ? 1 : 0);
-  let dy = (down ? 1 : 0) - (up ? 1 : 0);
-  const moving = dx !== 0 || dy !== 0;
+  const dx0 = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
+  const dy0 = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
+  const moving = dx0 !== 0 || dy0 !== 0;
   game.player.stance = keys.has('shift') ? 'sneak' : keys.has(' ') ? 'sprint' : 'walk';
   const wet = inPool(game.player.x, game.player.y);
   if (moving) {
-    const len = Math.hypot(dx, dy);
-    dx /= len; dy /= len;
+    const len = Math.hypot(dx0, dy0);
+    const dx = dx0 / len;
+    const dy = dy0 / len;
     game.player.facing = Math.atan2(dy, dx);
     let speed = game.player.stance === 'sneak' ? 82 : game.player.stance === 'sprint' ? 238 : 152;
     if (wet) speed *= 0.58;
@@ -278,6 +279,7 @@ canvas.addEventListener('click', throwPouch);
 
 const params = new URLSearchParams(location.search);
 const shot = params.get('shot');
+resetTools();
 loadLevel(0);
 if (shot && applyShot(game, shot)) {
   draw();

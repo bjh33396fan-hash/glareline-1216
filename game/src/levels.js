@@ -1,122 +1,119 @@
-// ROLE: the six salt pans as data — guards, sail-shadows, cover, brine pools and salt treasures.
-// GLARELINE: at noon the only shade in the salt works is the turning shadow of a windmill sail.
-// Ride that moving shade, or cross the white glare while the glare-wardens look the other way.
+// ROLE: the six salt pans as data — wardens, sails, cover, pools, treasures.
 
 export const WORLD = { w: 976, h: 610 };
 
+export const TOOLS = [
+  { id: 'pouch', key: 'CLICK', name: 'Salt pouch', stock: 4, blurb: 'clatter draws wardens away' },
+  { id: 'mirror', key: 'Q', name: 'Mirror shard', stock: 2, blurb: 'flash blinds watching wardens' },
+  { id: 'screen', key: 'F', name: 'Reed screen', stock: 2, blurb: 'plant instant cover behind you' },
+];
+
 const mound = (x, y, r = 34) => ({ kind: 'mound', x, y, r });
-const reed = (x, y, w = 92, h = 22) => ({ kind: 'reed', x, y, w, h });
-const cart = (x, y, w = 84, h = 40) => ({ kind: 'cart', x, y, w, h });
-const pool = (x, y, rx, ry) => ({ x, y, rx, ry });
-const sail = (x, y, phase, speed = 0.16) => ({ x, y, phase, speed, len: 292, spread: 0.62 });
-const warden = (name, route, speed = 52) => ({ name, route, speed });
+const cart = (x, y, w = 104, h = 40) => ({ kind: 'cart', x, y, w, h });
+const reed = (x, y, w = 96, h = 26) => ({ kind: 'reed', x, y, w, h });
+const pool = (x, y, rx = 92, ry = 46) => ({ x, y, rx, ry });
+const sail = (x, y, phase, speed = 0.14, reach = 265) => ({ x, y, phase, speed, reach, spread: 0.62 });
+const warden = (name, route, speed = 58) => ({ name, route, speed });
 const gem = (x, y, label) => ({ x, y, label });
 
 export const LEVELS = [
   {
     name: 'First Pan', sub: 'learn the turning shade',
-    start: [70, 520], heart: [858, 118], exit: [902, 512],
-    pools: [pool(300, 430, 118, 52), pool(610, 300, 132, 58), pool(430, 130, 104, 44)],
-    covers: [mound(210, 300), reed(470, 470), cart(700, 430), mound(760, 210), reed(250, 120), cart(540, 150)],
-    sails: [sail(392, 318, 0.4), sail(812, 330, 2.6)],
-    guards: [
-      warden('Bex', [[250, 210], [560, 210], [560, 390], [250, 390]]),
-      warden('Odo', [[700, 120], [880, 260], [700, 330]]),
-      warden('Marn', [[150, 470], [420, 540], [640, 500]]),
+    start: [86, 522], heart: [862, 112], exit: [896, 512],
+    sails: [sail(330, 300, 0.8, 0.15), sail(700, 360, 3.4, 0.12)],
+    pools: [pool(210, 170), pool(560, 140, 108, 50), pool(760, 500)],
+    covers: [mound(180, 360, 40), mound(470, 460, 44), mound(640, 210, 38), cart(420, 150), reed(820, 330), mound(120, 90, 32)],
+    wardens: [
+      warden('Bex', [[250, 250], [520, 250], [520, 420], [250, 420]]),
+      warden('Odo', [[700, 120], [880, 260], [700, 300]]),
+      warden('Marn', [[150, 470], [430, 540], [620, 470]]),
     ],
-    treasures: [gem(150, 90, 'rose salt'), gem(620, 520, 'blue salt'), gem(880, 330, 'smoke salt')],
+    treasures: [gem(150, 250, 'rose salt'), gem(560, 330, 'glass salt'), gem(850, 430, 'smoked salt')],
   },
   {
-    name: 'Brine Steps', sub: 'wet feet carry far',
-    start: [66, 96], heart: [880, 500], exit: [90, 524],
-    pools: [pool(260, 300, 150, 66), pool(560, 150, 120, 50), pool(700, 420, 150, 62)],
-    covers: [reed(420, 300), mound(640, 270), cart(300, 500), mound(830, 180), reed(140, 380), cart(560, 520)],
-    sails: [sail(470, 170, 1.8), sail(250, 470, 4.2)],
-    guards: [
-      warden('Sella', [[180, 180], [480, 120], [620, 250], [330, 330]]),
-      warden('Pru', [[760, 110], [900, 300], [720, 360]]),
-      warden('Hask', [[180, 520], [480, 450], [760, 540]]),
-      warden('Ivo', [[520, 360], [860, 470], [620, 560]]),
+    name: 'Brine Steps', sub: 'pink water, loud feet',
+    start: [80, 96], heart: [880, 520], exit: [880, 96],
+    sails: [sail(280, 430, 2.2, 0.16), sail(660, 220, 5.1, 0.13)],
+    pools: [pool(300, 180, 120, 54), pool(560, 440, 120, 54), pool(820, 330, 96, 48)],
+    covers: [mound(170, 300, 42), cart(470, 300), mound(700, 480, 40), reed(180, 540), mound(850, 180, 34), cart(560, 90, 92, 36)],
+    wardens: [
+      warden('Sella', [[200, 140], [480, 140], [480, 260], [200, 260]]),
+      warden('Vane', [[620, 380], [860, 380], [860, 540], [620, 540]]),
+      warden('Pru', [[120, 430], [400, 520], [400, 360]]),
+      warden('Holt', [[740, 90], [740, 280], [560, 280]]),
     ],
-    treasures: [gem(900, 84, 'rose salt'), gem(430, 540, 'blue salt'), gem(120, 250, 'smoke salt')],
+    treasures: [gem(330, 330, 'rose salt'), gem(640, 120, 'glass salt'), gem(150, 560, 'smoked salt')],
   },
   {
     name: 'The White Court', sub: 'two cones, one shadow',
-    start: [84, 300], heart: [488, 96], exit: [892, 300],
-    pools: [pool(300, 140, 116, 48), pool(676, 140, 116, 48), pool(488, 470, 168, 64)],
-    covers: [mound(300, 330), mound(676, 330), reed(488, 250), cart(170, 120), cart(806, 120), reed(488, 560)],
-    sails: [sail(488, 330, 5.4, 0.13), sail(180, 470, 1.1)],
-    guards: [
-      warden('Vane', [[300, 210], [676, 210], [676, 430], [300, 430]]),
-      warden('Lune', [[150, 150], [420, 90], [560, 180]]),
-      warden('Fenn', [[826, 150], [560, 90], [420, 180]]),
-      warden('Tove', [[200, 520], [488, 420], [776, 520]]),
+    start: [488, 552], heart: [488, 84], exit: [902, 540],
+    sails: [sail(488, 318, 5.4, 0.13, 290), sail(176, 452, 1.1, 0.17, 230)],
+    pools: [pool(190, 150, 104, 50), pool(786, 150, 104, 50), pool(488, 470, 116, 44)],
+    covers: [mound(300, 300, 42), mound(676, 300, 42), cart(488, 196, 116, 38), reed(150, 330), reed(826, 330), mound(488, 410, 36)],
+    wardens: [
+      warden('Vane', [[610, 250], [800, 360], [610, 470], [430, 360]]),
+      warden('Ilsa', [[300, 160], [300, 420], [150, 300]]),
+      warden('Corin', [[680, 130], [880, 130], [880, 300]]),
+      warden('Marn', [[140, 520], [420, 520], [420, 430]]),
     ],
-    treasures: [gem(96, 84, 'rose salt'), gem(880, 84, 'blue salt'), gem(488, 540, 'smoke salt')],
+    treasures: [gem(120, 110, 'rose salt'), gem(856, 110, 'glass salt'), gem(488, 300, 'smoked salt')],
   },
   {
-    name: 'Carters Row', sub: 'salt carts make honest walls',
-    start: [70, 540], heart: [900, 92], exit: [486, 552],
-    pools: [pool(240, 180, 110, 46), pool(740, 300, 126, 54), pool(430, 420, 118, 50)],
-    covers: [cart(300, 320), cart(560, 220), cart(760, 470), mound(150, 350), reed(620, 90), mound(880, 360)],
-    sails: [sail(470, 300, 2.2), sail(840, 520, 0.2)],
-    guards: [
-      warden('Rook', [[180, 120], [520, 140], [520, 330], [180, 330]]),
-      warden('Ash', [[640, 120], [900, 220], [700, 330]]),
-      warden('Bram', [[140, 470], [420, 540], [700, 450]]),
-      warden('Nils', [[560, 420], [880, 520], [880, 400]]),
-      warden('Odra', [[330, 90], [330, 260], [120, 260]]),
+    name: 'Carters Row', sub: 'hide between the salt carts',
+    start: [76, 310], heart: [892, 310], exit: [892, 96],
+    sails: [sail(340, 180, 4.0, 0.15), sail(650, 440, 0.4, 0.14)],
+    pools: [pool(250, 470), pool(520, 150), pool(800, 500)],
+    covers: [cart(240, 300, 120, 42), cart(470, 380, 120, 42), cart(700, 240, 120, 42), mound(150, 130, 38), mound(860, 430, 38), reed(520, 540)],
+    wardens: [
+      warden('Bex', [[220, 180], [520, 180], [520, 300], [220, 300]]),
+      warden('Sella', [[600, 420], [880, 420], [880, 540], [600, 540]]),
+      warden('Odo', [[140, 480], [420, 480], [420, 560]]),
+      warden('Holt', [[760, 110], [560, 110], [560, 240]]),
+      warden('Pru', [[330, 380], [330, 540], [120, 540]]),
     ],
-    treasures: [gem(90, 90, 'rose salt'), gem(660, 540, 'blue salt'), gem(920, 300, 'smoke salt')],
+    treasures: [gem(470, 260, 'rose salt'), gem(760, 350, 'glass salt'), gem(170, 560, 'smoked salt')],
   },
   {
-    name: 'Three Sails', sub: 'the shade never sits still',
-    start: [488, 556], heart: [488, 84], exit: [892, 548],
-    pools: [pool(220, 300, 128, 58), pool(756, 300, 128, 58), pool(488, 330, 110, 48)],
-    covers: [mound(488, 210), reed(240, 120), reed(736, 120), cart(240, 500), cart(736, 500), mound(488, 470)],
-    sails: [sail(250, 320, 0.9, 0.2), sail(726, 320, 3.4, 0.2), sail(488, 150, 5.8, 0.15)],
-    guards: [
-      warden('Cato', [[160, 160], [420, 160], [420, 420], [160, 420]]),
-      warden('Wren', [[556, 160], [816, 160], [816, 420], [556, 420]]),
-      warden('Sable', [[330, 90], [646, 90], [646, 250], [330, 250]]),
-      warden('Miro', [[180, 540], [488, 450], [796, 540]]),
-      warden('Tamsin', [[488, 260], [640, 380], [336, 380]]),
+    name: 'Three Sails', sub: 'shade everywhere, none of it still',
+    start: [488, 556], heart: [110, 92], exit: [884, 92],
+    sails: [sail(250, 300, 1.8, 0.16), sail(520, 210, 4.4, 0.13), sail(760, 400, 2.9, 0.15)],
+    pools: [pool(400, 450, 110, 50), pool(680, 140, 100, 46), pool(160, 500, 90, 42)],
+    covers: [mound(380, 300, 40), mound(620, 330, 40), cart(250, 120), reed(760, 540), mound(880, 300, 36), cart(520, 520, 104, 38)],
+    wardens: [
+      warden('Ilsa', [[180, 200], [460, 200], [460, 360], [180, 360]]),
+      warden('Corin', [[560, 120], [860, 120], [860, 260]]),
+      warden('Vane', [[640, 420], [880, 520], [640, 540]]),
+      warden('Marn', [[120, 420], [340, 520], [120, 560]]),
+      warden('Sella', [[480, 300], [700, 300], [700, 460], [480, 460]]),
     ],
-    treasures: [gem(96, 96, 'rose salt'), gem(880, 96, 'blue salt'), gem(96, 548, 'smoke salt')],
+    treasures: [gem(520, 110, 'rose salt'), gem(300, 430, 'glass salt'), gem(840, 430, 'smoked salt')],
   },
   {
-    name: 'Heart of the Glare', sub: 'take the black salt home',
-    start: [72, 300], heart: [640, 300], exit: [904, 300],
-    pools: [pool(300, 130, 124, 50), pool(300, 480, 124, 50), pool(760, 130, 110, 46)],
-    covers: [mound(430, 300, 42), reed(220, 300), cart(560, 130), cart(560, 470), mound(820, 470), reed(760, 300)],
-    sails: [sail(330, 300, 1.5, 0.18), sail(640, 120, 4.4, 0.18), sail(640, 490, 2.9, 0.18)],
-    guards: [
-      warden('Vesper', [[220, 160], [520, 160], [520, 440], [220, 440]], 58),
-      warden('Hollis', [[700, 180], [900, 180], [900, 430], [700, 430]], 58),
-      warden('Maren', [[430, 90], [760, 90], [760, 250]]),
-      warden('Osk', [[430, 520], [760, 520], [760, 360]]),
-      warden('Ilya', [[150, 90], [150, 520], [330, 520]]),
-      warden('Rune', [[640, 200], [820, 300], [640, 400], [500, 300]], 60),
+    name: 'Heart of the Glare', sub: 'the black heart, the brightest pan',
+    start: [86, 540], heart: [488, 120], exit: [896, 540],
+    sails: [sail(300, 330, 0.2, 0.15, 280), sail(680, 330, 3.0, 0.15, 280), sail(488, 470, 5.6, 0.12, 240)],
+    pools: [pool(180, 160, 100, 48), pool(796, 160, 100, 48), pool(488, 300, 120, 52)],
+    covers: [mound(488, 210, 40), mound(220, 470, 42), mound(756, 470, 42), cart(150, 320, 104, 40), cart(826, 320, 104, 40), reed(488, 560, 120, 26)],
+    wardens: [
+      warden('Vane', [[380, 140], [600, 140], [600, 260], [380, 260]]),
+      warden('Ilsa', [[160, 240], [160, 480], [360, 480]]),
+      warden('Corin', [[816, 240], [816, 480], [616, 480]]),
+      warden('Bex', [[300, 90], [680, 90], [680, 180]]),
+      warden('Holt', [[120, 560], [420, 560], [420, 450]]),
+      warden('Sella', [[856, 560], [560, 560], [560, 450]]),
     ],
-    treasures: [gem(920, 84, 'rose salt'), gem(920, 540, 'blue salt'), gem(90, 84, 'smoke salt')],
+    treasures: [gem(110, 110, 'rose salt'), gem(866, 110, 'glass salt'), gem(488, 420, 'smoked salt')],
   },
-];
-
-export const TOOLS = [
-  { id: 'pouch', name: 'Salt pouch', key: 'CLICK', blurb: 'throw: wardens walk to the clatter' },
-  { id: 'mirror', name: 'Mirror shard', key: 'Q', blurb: 'flash: facing wardens are blinded' },
-  { id: 'screen', name: 'Reed screen', key: 'F', blurb: 'plant a screen and hide behind it' },
 ];
 
 export function countContent() {
-  const sum = (pick) => LEVELS.reduce((total, level) => total + pick(level).length, 0);
   return {
     pans: LEVELS.length,
-    wardens: sum((level) => level.guards),
-    sailShadows: sum((level) => level.sails),
-    covers: sum((level) => level.covers),
-    pools: sum((level) => level.pools),
-    treasures: sum((level) => level.treasures),
+    wardens: LEVELS.reduce((n, l) => n + l.wardens.length, 0),
+    sailShadows: LEVELS.reduce((n, l) => n + l.sails.length, 0),
+    covers: LEVELS.reduce((n, l) => n + l.covers.length, 0),
+    pools: LEVELS.reduce((n, l) => n + l.pools.length, 0),
+    treasures: LEVELS.reduce((n, l) => n + l.treasures.length, 0),
     tools: TOOLS.length,
   };
 }
