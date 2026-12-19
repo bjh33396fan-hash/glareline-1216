@@ -197,6 +197,7 @@ function takeOrLeave() {
 
 function finishPan() {
   game.mode = 'clear';
+  game.clearAt = game.time;
   game.lastTime = formatTime(game.elapsed);
   game.lastRating = game.spotted === 0 ? 'S — GHOST' : game.spotted === 1 ? 'A — BARELY SEEN' : 'B — SALT ON YOUR BOOTS';
   sfx.gate();
@@ -289,17 +290,26 @@ function draw() {
   drawOverlay(ctx, game);
 }
 
+// After a pan is cleared, ANY fresh key (or a click) walks to the next
+// pan — players press whatever is under their fingers, not only Enter.
+// The 0.25s grace stops a key still held from the exit dash skipping
+// the settlement card unseen; auto-repeat never advances.
+function advanceFromClear() {
+  if (game.mode !== 'clear' || game.time - (game.clearAt || 0) < 0.25) return false;
+  loadLevel(game.levelIndex < LEVELS.length - 1 ? game.levelIndex + 1 : 0);
+  return true;
+}
 window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   keys.add(key);
   if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) event.preventDefault();
+  if (!event.repeat && advanceFromClear()) return;
   if (key === 'q') flashMirror();
   if (key === 'f') plantScreen();
   if (key === 'g') burstMist();
   if (key === 'e') takeOrLeave();
   if (key === 'm') toggleMute();
-  if (key === 'r') loadLevel(game.mode === 'clear' && game.levelIndex >= LEVELS.length - 1 ? 0 : game.levelIndex);
-  if (key === 'enter' && game.mode === 'clear' && game.levelIndex < LEVELS.length - 1) loadLevel(game.levelIndex + 1);
+  if (key === 'r' && game.mode !== 'clear') loadLevel(game.levelIndex);
 });
 window.addEventListener('keyup', (event) => keys.delete(event.key.toLowerCase()));
 canvas.addEventListener('mousemove', (event) => {
@@ -307,7 +317,7 @@ canvas.addEventListener('mousemove', (event) => {
   mouse.x = (event.clientX - rect.left) * (VIEW.w / rect.width);
   mouse.y = (event.clientY - rect.top) * (VIEW.h / rect.height);
 });
-canvas.addEventListener('click', throwPouch);
+canvas.addEventListener('click', () => { if (!advanceFromClear()) throwPouch(); });
 
 const params = new URLSearchParams(location.search);
 const shot = params.get('shot');

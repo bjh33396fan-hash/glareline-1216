@@ -1555,6 +1555,7 @@ export function drawOverlay(ctx, game) {
   ctx.font = 'italic 700 15px Georgia, serif';
   ctx.fillText(game.levelIndex >= 7 ? STORY.ending : STORY.panEnding, bx + bw / 2, by + 258, bw - 44);
   ctx.font = '700 17px Arial, sans-serif';
-  ctx.fillText(game.levelIndex >= 7 ? 'Press R to run the salt works again' : 'Press ENTER for the next pan', bx + bw / 2, by + 292);
+  // Any fresh key or click advances (see advanceFromClear in main.js).
+  ctx.fillText(game.levelIndex >= 7 ? 'Press any key to run the salt works again' : 'Press any key for the next pan', bx + bw / 2, by + 292);
   ctx.textAlign = 'left';
 }
