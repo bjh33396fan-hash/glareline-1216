@@ -21,7 +21,39 @@ export const VIEW = { top: 54, fieldW: 976, fieldH: 610, railX: 976, bottom: 664
 // --- Sprite assets -------------------------------------------------------
 // Loaded once; `ready` flips when every image has settled (loaded or
 // failed), which is what screenshot mode waits for before shot ready.
-const SPRITE_NAMES = ['girl', 'warden', 'warden2', 'shadow', 'windmill', 'barn', 'mound', 'cart', 'pool'];
+const SPRITE_NAMES = ['girl', 'warden', 'warden2', 'shadow', 'windmill', 'barn', 'mound', 'cart', 'pool',
+  'captain', 'crossbow', 'cook', 'lantern', 'worker', 'dog',
+  'merchant', 'lookout', 'courier', 'drummer', 'priestess', 'cat'];
+
+// The shadowless cast: seven illustrated warden kinds share the 36
+// patrols — the telescope captain, the crossbow braid, the cook with
+// his ladle, the lantern keeper, the masked drummer whose beat sets
+// the patrol pace, and the two spear wardens — dealt round-robin by
+// guard seed and pan so no pan fields the same face twice and every
+// pan reads as a different crew. Same sprite grade as the girl: 2x,
+// warm-matched, feathered, contact-shadowed.
+const WARDEN_CAST = ['captain', 'crossbow', 'cook', 'lantern', 'drummer', 'warden', 'warden2'];
+
+// The salt folk rotate by pan: the cover ally is by turns the worker,
+// the salt merchant, the priestess and the courier boy; the noise
+// ally is by turns the black cat and the salt dog. Same help either
+// way — cover beside the tall ally, a pulled warden at the small
+// one's cry — different faces on every pan.
+const COVER_CAST = [
+  { sprite: 'worker', label: 'ALLY · SALT WORKER — COVER' },
+  { sprite: 'merchant', label: 'ALLY · SALT MERCHANT — COVER' },
+  { sprite: 'priestess', label: 'ALLY · SALT PRIESTESS — COVER' },
+  { sprite: 'lookout', label: 'ALLY · OLD LOOKOUT — COVER' },
+  { sprite: 'courier', label: 'ALLY · COURIER BOY — COVER' },
+];
+const NOISE_CAST = [
+  { sprite: 'cat', label: 'ALLY · BLACK CAT — MEOWS', cry: 'ALLY · BLACK CAT — MEOW!' },
+  { sprite: 'dog', label: 'ALLY · SALT DOG — BARKS', cry: 'ALLY · SALT DOG — WOOF!' },
+];
+function wardenSprite(guard, game) {
+  const pan = game ? game.levelIndex : 0;
+  return WARDEN_CAST[(guard.seed * 5 + pan) % WARDEN_CAST.length];
+}
 export const sprites = {};
 export const spritesReady = new Promise((resolve) => {
   let settled = 0;
@@ -42,14 +74,18 @@ export const spritesReady = new Promise((resolve) => {
 
 // Draw a sprite standing on (x, groundY) at the given height, with an
 // optional facing flip, bob offset and sway rotation for animation.
+// opts.squash (0..1) is the walk-cycle footfall: the figure compresses
+// a breath vertically and widens a breath horizontally around its feet,
+// so a still illustration reads as weight shifting step to step.
 // Returns false when the asset is unavailable so callers can fall back.
 function drawSprite(ctx, name, x, groundY, height, opts = {}) {
   const img = sprites[name];
   if (!img) return false;
   // Integer destination bounds: fractional sizes force a second resample
   // pass that softens the 2x source; whole pixels keep edges sharp.
-  const h = Math.round(height);
-  const w = Math.round(h * (img.naturalWidth / img.naturalHeight));
+  const squash = opts.squash || 0;
+  const h = Math.round(height * (1 - squash * 0.045));
+  const w = Math.round(h * (img.naturalWidth / img.naturalHeight) * (1 + squash * 0.05));
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -85,6 +121,74 @@ function groundShadow(ctx, x, y, rx) {
   ctx.restore();
 }
 
+// One walk cycle for every figure: phase advances with stride rate,
+// bob peaks mid-step, squash peaks at footfall, sway rolls the
+// shoulders. Rate and lift scale with urgency, so a hunting warden
+// visibly hurries and a sneaking girl visibly creeps.
+function walkCycle(time, seed, rate, lift) {
+  const phase = time * rate + seed * 3.1;
+  const step = Math.sin(phase);
+  return {
+    bob: -Math.abs(step) * lift,
+    squash: Math.max(0, Math.cos(phase * 2)) * 0.9,
+    sway: step * 0.028,
+    footfall: Math.abs(Math.cos(phase)),
+  };
+}
+
+// Salt dust kicked at the feet on hard steps: two pale puffs that
+// swell and fade with the footfall, grounding the stride in the pan.
+function saltDust(ctx, x, y, strength, spread) {
+  if (strength < 0.55) return;
+  ctx.save();
+  ctx.fillStyle = `rgba(250,244,226,${0.34 * (strength - 0.4)})`;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(x + side * spread, y, 7 + strength * 6, 3.4 + strength * 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// State badge over a warden's head, big enough to read at judge size:
+// a calm dot on patrol, an amber ? when suspicious, a teal ? while
+// investigating or searching, a pulsing red ! on the hunt, a star
+// when blinded. The name tag below it keeps name and percentage.
+function stateBadge(ctx, guard, x, y, time) {
+  const hunt = guard.state === 'hunt';
+  const alert = hunt || guard.blind > 0 || guard.state !== 'patrol' || guard.suspicion > 30;
+  const glyph = guard.blind > 0 ? '✦' : hunt ? '!'
+    : guard.state === 'investigate' || guard.state === 'search' ? '?' : '?';
+  const fill = guard.blind > 0 ? '#7a5fd0' : hunt ? '#c22e18'
+    : guard.state === 'investigate' || guard.state === 'search' ? '#14606e' : '#e8930c';
+  const r = alert ? 11 + (hunt ? Math.sin(time * 7) * 1.6 : 0) : 5;
+  ctx.save();
+  if (hunt) {
+    ctx.beginPath();
+    ctx.arc(x, y, r + 5 + Math.sin(time * 7) * 2.4, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(232,72,44,.75)';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = alert ? fill : 'rgba(20,96,110,.55)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(247,236,210,.95)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  if (alert) {
+    ctx.fillStyle = '#fff8ea';
+    ctx.font = `900 ${hunt ? 16 : 14}px Georgia, serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(glyph, x, y + 1);
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+  }
+  ctx.restore();
+}
+
 const INK = '#10262e';
 const PAPER = '#f7ecd2';
 const GOLD = '#ffd23e';
@@ -97,17 +201,18 @@ function seeded(seed) {
   };
 }
 
-// Parchment tag: warm paper gradient, hand-inked double edge and a
-// soft drop shadow, so name plates read as pinned salt-works tags on
-// the painting instead of flat white UI pills.
+// Parchment tag: translucent warm paper, hand-inked double edge and
+// a soft drop shadow. The fill stays see-through on purpose — text
+// must never blanket the painting; the salt pan shows through every
+// tag while the inked edge and haloed text keep it readable.
 function parchment(ctx, bx, by, w, h, r = 6) {
   ctx.save();
-  ctx.shadowColor = 'rgba(74,48,24,.4)';
-  ctx.shadowBlur = 5;
+  ctx.shadowColor = 'rgba(74,48,24,.28)';
+  ctx.shadowBlur = 4;
   ctx.shadowOffsetY = 2;
   const grad = ctx.createLinearGradient(bx, by, bx, by + h);
-  grad.addColorStop(0, 'rgba(253,244,220,.96)');
-  grad.addColorStop(1, 'rgba(240,220,182,.94)');
+  grad.addColorStop(0, 'rgba(253,244,220,.58)');
+  grad.addColorStop(1, 'rgba(240,220,182,.52)');
   ctx.beginPath();
   ctx.roundRect(bx, by, w, h, r);
   ctx.fillStyle = grad;
@@ -160,8 +265,14 @@ function label(ctx, text, x, y, fill = INK, size = 13) {
   const w = ctx.measureText(text).width + 18;
   const bx = Math.max(6, Math.min(VIEW.fieldW - w - 6, x - w / 2));
   parchment(ctx, bx, y - size - 7, w, size + 11, 6);
-  ctx.fillStyle = fill;
+  // Haloed ink: a pale stroke under the fill carries readability now
+  // that the tag itself is translucent over the painting.
   ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(253,246,226,.85)';
+  ctx.lineWidth = 3;
+  ctx.strokeText(text, bx + w / 2, y);
+  ctx.fillStyle = fill;
   ctx.fillText(text, bx + w / 2, y);
   ctx.textAlign = 'left';
 }
@@ -196,6 +307,35 @@ function drawGround(ctx, game) {
     wash.addColorStop(1, 'rgba(214,150,80,.10)');
     ctx.fillStyle = wash;
     ctx.fillRect(0, 0, VIEW.fieldW, VIEW.fieldH);
+    // Noon sun glow high over the pans and a soft vignette at the
+    // edges: light falls across the painting instead of lying flat,
+    // and the eye is led to the play centre.
+    const sun = ctx.createRadialGradient(VIEW.fieldW * 0.72, -80, 60, VIEW.fieldW * 0.72, -80, 720);
+    sun.addColorStop(0, 'rgba(255,240,200,.34)');
+    sun.addColorStop(0.55, 'rgba(255,226,170,.10)');
+    sun.addColorStop(1, 'rgba(255,226,170,0)');
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, VIEW.fieldW, VIEW.fieldH);
+    const vig = ctx.createRadialGradient(
+      VIEW.fieldW / 2, VIEW.fieldH / 2, VIEW.fieldH * 0.52,
+      VIEW.fieldW / 2, VIEW.fieldH / 2, VIEW.fieldW * 0.72);
+    vig.addColorStop(0, 'rgba(60,36,14,0)');
+    vig.addColorStop(1, 'rgba(60,36,14,.20)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, VIEW.fieldW, VIEW.fieldH);
+    // Foreground salt sparkle along the near edge: a nearer plane
+    // than the pans, so the field gains depth front to back.
+    ctx.strokeStyle = 'rgba(255,255,255,.75)';
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < 36; i += 1) {
+      const x = rand() * VIEW.fieldW;
+      const y = VIEW.fieldH - 8 - rand() * 66;
+      const s = 3 + rand() * 4;
+      ctx.beginPath();
+      ctx.moveTo(x - s, y); ctx.lineTo(x + s, y);
+      ctx.moveTo(x, y - s); ctx.lineTo(x, y + s);
+      ctx.stroke();
+    }
     // Faint levee lines only, keeping the gameplay grid legible over art.
     ctx.strokeStyle = 'rgba(150,100,55,.20)';
     ctx.lineWidth = 3;
@@ -814,17 +954,25 @@ function drawWindmill(ctx, sail, time) {
 }
 
 function drawWarden(ctx, guard, time, game) {
-  const name = guard.seed % 2 ? 'warden2' : 'warden';
+  const name = wardenSprite(guard, game);
+  // Stature by kind: the cook and captain loom, the lantern keeper
+  // is slight — silhouettes differ before faces do.
+  const stature = name === 'cook' || name === 'captain' ? 132 : name === 'lantern' ? 118 : 124;
   if (sprites[name]) {
-    // Illustrated warden: patrol bob and sway, flipped toward facing;
-    // hunt state leans in. Cone origin dot + name tag stay code-drawn.
-    const moving = guard.state !== 'patrol' || true;
-    const bob = Math.abs(Math.sin(time * (guard.state === 'hunt' ? 9 : 6) + guard.seed * 3)) * -3.2;
-    groundShadow(ctx, guard.x, guard.y + 26, 26);
-    drawSprite(ctx, name, guard.x, guard.y + 28, 124, {
+    // Illustrated warden on a full walk cycle: stride rate and lift
+    // rise with urgency (patrol amble, suspicious prowl, hunt charge),
+    // flipped toward facing, leaning into the hunt, salt dust at the
+    // feet on hard steps. Cone origin dot + name tag stay code-drawn.
+    const hunt = guard.state === 'hunt';
+    const prowl = guard.state === 'suspicious' || guard.state === 'investigate' || guard.state === 'search';
+    const cycle = walkCycle(time, guard.seed, hunt ? 10.5 : prowl ? 7.6 : 6, hunt ? 5 : prowl ? 3.8 : 3.2);
+    groundShadow(ctx, guard.x, guard.y + 26, 26 - cycle.bob * 1.6);
+    saltDust(ctx, guard.x, guard.y + 27, hunt ? cycle.footfall : cycle.footfall * 0.72, 15);
+    drawSprite(ctx, name, guard.x, guard.y + 28, stature, {
       flip: Math.cos(guard.facing) < -0.25,
-      bob: moving ? bob : 0,
-      sway: Math.sin(time * 6 + guard.seed * 3) * 0.02,
+      bob: cycle.bob,
+      squash: cycle.squash,
+      sway: cycle.sway + (hunt ? Math.cos(guard.facing) * 0.045 : 0),
       shade: game ? inSailShadow(guard.x, guard.y, game.level.sails, time) : false,
     });
     const fx = Math.cos(guard.facing);
@@ -842,6 +990,7 @@ function drawWarden(ctx, guard, time, game) {
     const pct = guard.suspicion > 0 ? ` ${Math.round(guard.suspicion)}%` : '';
     const tagColor = guard.state === 'hunt' ? '#c22e18' : guard.suspicion > 30 ? '#9a6200' : INK;
     label(ctx, `${guard.name} ${symbol}${pct}`, guard.x, Math.max(28, guard.y - 104), tagColor, 12.5);
+    stateBadge(ctx, guard, guard.x + 46, Math.max(20, guard.y - 126), time);
     if (guard.line && guard.lineTime > 0) label(ctx, guard.line, guard.x, guard.y - 80, INK, 12.5);
     return;
   }
@@ -937,8 +1086,13 @@ function drawPlayer(ctx, game) {
     // her as its own dark sprite: breathing in shade, stretched thin
     // and faint in the glare. Stance drives bob and lean.
     const t = game.time;
-    const bob = p.stance === 'sprint' ? Math.abs(Math.sin(t * 11)) * -5
-      : p.stance === 'sneak' ? 2.5 : Math.abs(Math.sin(t * 7)) * -2.6;
+    // Stance is a gait: sprint strides long and kicks salt, sneak
+    // creeps low with barely a bob, walk rolls between. The cloak
+    // sway lags the stride so the red cloth trails her steps.
+    const gait = p.stance === 'sprint' ? walkCycle(t, 7, 11.5, 5.4)
+      : p.stance === 'sneak' ? walkCycle(t, 7, 4.6, 1.1)
+        : walkCycle(t, 7, 7.4, 3);
+    const bob = gait.bob + (p.stance === 'sneak' ? 3.2 : 0);
     if (p.inShade) {
       ctx.beginPath();
       ctx.arc(p.x, p.y + 2, 42, 0, Math.PI * 2);
@@ -948,16 +1102,28 @@ function drawPlayer(ctx, game) {
       ctx.stroke();
       ctx.setLineDash([]);
     }
-    groundShadow(ctx, p.x, p.y + 30, 30);
-    const breathe = 1 + Math.sin(t * 2.4) * 0.035;
-    drawSprite(ctx, 'shadow', p.x + 46, p.y + 38, (p.inShade ? 92 : 78) * breathe, {
-      alpha: p.inShade ? 0.96 : 0.55,
-      sway: Math.sin(t * 1.8) * 0.03,
-    });
+    groundShadow(ctx, p.x, p.y + 30, 30 - bob * 1.8);
+    if (p.stance === 'sprint') saltDust(ctx, p.x - 8, p.y + 35, gait.footfall, 17);
+    // Her lost shadow trails half a step behind her facing, breathing
+    // tall in sail-shade and stretching thin and faint in the glare —
+    // it follows her the way a shadow should, never quite attached.
+    const breathe = 1 + Math.sin(t * 2.4) * 0.045;
+    const trail = p.stance === 'sprint' ? 58 : 46;
+    drawSprite(ctx, 'shadow',
+      p.x - Math.cos(p.facing) * trail * 0.55 + 30,
+      p.y + 38 - Math.sin(p.facing) * 8,
+      (p.inShade ? 96 : 76) * breathe, {
+        alpha: p.inShade ? 0.96 : 0.52,
+        squash: p.inShade ? 0 : 0.85,
+        sway: Math.sin(t * 1.8) * 0.04 + gait.sway * 0.7,
+        flip: Math.cos(p.facing) < -0.25,
+      });
     drawSprite(ctx, 'girl', p.x - 8, p.y + 34, 138, {
       flip: Math.cos(p.facing) < -0.25,
       bob,
-      sway: p.stance === 'sprint' ? 0.05 : Math.sin(t * 7) * 0.015,
+      squash: gait.squash * (p.stance === 'sneak' ? 0.5 : 1),
+      sway: gait.sway * 1.5 + (p.stance === 'sprint' ? Math.cos(p.facing) * 0.05 : 0)
+        + Math.sin(t * 2.2) * 0.012,
       shade: p.inShade,
     });
     label(ctx, p.inShade ? 'YOU — IN SHADE, BREATHING' : 'YOU — HER LOST SHADOW', p.x, p.y - 104, '#8e2a1d', 12.5);
@@ -1310,8 +1476,10 @@ function drawCallout(ctx, game) {
   ctx.beginPath();
   ctx.roundRect(bx, by, w, 46, 9);
   ctx.clip();
+  ctx.globalAlpha = 0.42;
   woodPlanks(ctx, bx, by, w, 46, '#3d2c18');
-  ctx.fillStyle = 'rgba(10,30,38,.72)';
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = 'rgba(10,30,38,.38)';
   ctx.fillRect(bx, by, w, 46);
   ctx.restore();
   ctx.beginPath();
@@ -1328,10 +1496,73 @@ function drawCallout(ctx, game) {
   for (const [nx, ny] of [[bx + 9, by + 9], [bx + w - 9, by + 9], [bx + 9, by + 37], [bx + w - 9, by + 37]]) {
     ctx.beginPath(); ctx.arc(nx, ny, 2.2, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.fillStyle = GOLD;
   ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(20,14,4,.8)';
+  ctx.lineWidth = 4;
+  ctx.strokeText(c.text, bx + w / 2, by + 32);
+  ctx.fillStyle = GOLD;
   ctx.fillText(c.text, bx + w / 2, by + 32);
   ctx.textAlign = 'left';
+}
+
+// The ally faction: two salt folk on every pan, on your side against
+// the shadowless wardens, faces rotating by pan (worker, merchant,
+// priestess, lookout, courier; black cat or salt dog). The tall
+// ally's ground is cover (green dashed ring; detection halves inside
+// it), the small one's cry pulls the nearest warden away. Same
+// sprite grade, contact shadow and shade-cooling as everyone.
+function drawFolk(ctx, game) {
+  const t = game.time;
+  for (const a of game.allies || []) {
+    const isDog = a.kind === 'dog';
+    const cast = isDog
+      ? NOISE_CAST[game.levelIndex % NOISE_CAST.length]
+      : COVER_CAST[game.levelIndex % COVER_CAST.length];
+    if (!isDog) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(a.x, a.y + 4, 118, 52, 0, 0, Math.PI * 2);
+      ctx.fillStyle = game.player.allyCover ? 'rgba(46,158,98,.20)' : 'rgba(46,158,98,.10)';
+      ctx.fill();
+      ctx.setLineDash([8, 6]);
+      ctx.strokeStyle = 'rgba(29,107,64,.75)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+    const barkingNow = isDog && t < (a.barkUntil || 0);
+    const covering = !isDog && game.player.allyCover;
+    if (sprites[cast.sprite]) {
+      // Allies react: the tall ally straightens and waves you in
+      // while cover is active; cat or dog hops through its cry,
+      // then settles to a panting idle.
+      const cycle = isDog
+        ? walkCycle(t, a.x, barkingNow ? 13 : 5.2, barkingNow ? 6.5 : 1.6)
+        : walkCycle(t, a.x, covering ? 5.6 : 3.1, covering ? 3 : 1.6);
+      groundShadow(ctx, a.x, a.y + 4, (isDog ? 20 : 24) - cycle.bob * 1.4);
+      if (barkingNow) saltDust(ctx, a.x, a.y + 7, cycle.footfall, 13);
+      drawSprite(ctx, cast.sprite, a.x, a.y + 6, isDog ? 54 : 106, {
+        flip: isDog ? Math.sin(t * 0.7 + a.x) > 0 : a.x > 488,
+        bob: cycle.bob,
+        squash: cycle.squash,
+        sway: cycle.sway * (isDog ? 2.2 : 1.4),
+        shade: inSailShadow(a.x, a.y, game.level.sails, t),
+      });
+      if (covering) {
+        ctx.save();
+        ctx.fillStyle = '#2e9e62';
+        ctx.font = '900 17px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('♥', a.x + 30, a.y - 92 + Math.sin(t * 5) * 3);
+        ctx.textAlign = 'left';
+        ctx.restore();
+      }
+    }
+    const barking = isDog && t < (a.barkUntil || 0);
+    label(ctx, barking ? cast.cry : cast.label,
+      a.x, a.y - (isDog ? 62 : 112), '#1d6b40', 12);
+  }
 }
 
 export function drawField(ctx, game) {
@@ -1415,6 +1646,7 @@ export function drawField(ctx, game) {
     ctx.lineWidth = 2;
     ctx.stroke();
   }
+  drawFolk(ctx, game);
   for (const guard of game.guards) drawWarden(ctx, guard, game.time, game);
   drawPlayer(ctx, game);
   drawMists(ctx, game);

@@ -1,5 +1,7 @@
-// ROLE: glare-wardens — patrol, suspicion, investigation, hunt, and giving
-// up; blinded by mirror flash and shut out entirely by salt mist.
+// ROLE: glare-wardens, the hunting faction — patrol, suspicion,
+// investigation, hunt, and giving up; blinded by mirror flash, shut
+// out by salt mist, and half-fooled when the shadow hides beside an
+// ally salt worker's sacks (detection at half rate).
 
 import { canSee } from './vision.js';
 
@@ -80,6 +82,7 @@ export function updateGuard(guard, game, dt) {
     const dist = Math.hypot(player.x - guard.x, player.y - guard.y);
     let rate = 62 - dist * 0.16;
     if (player.inShade) rate *= 0.24;
+    if (player.allyCover) rate *= 0.5;
     if (player.stance === 'sneak') rate *= 0.55;
     if (player.stance === 'sprint') rate *= 1.5;
     guard.suspicion = Math.min(100, guard.suspicion + Math.max(7, rate) * dt);

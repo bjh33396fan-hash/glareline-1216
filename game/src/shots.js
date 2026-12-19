@@ -24,6 +24,9 @@ export function applyShot(game, name) {
     game.guards[1].suspicion = 31;
     game.guards[3].x = 700; game.guards[3].y = 500; game.guards[3].facing = -2.2;
     game.callout = { text: 'YOU ARE THE SHADOW — NEAR MISS 68%', x: 452, y: 392, until: 999 };
+    // Ally faction on show: the dog has just barked a warden away.
+    game.allies[1].barkUntil = 999;
+    game.rings.push({ x: game.allies[1].x, y: game.allies[1].y, r: 58, max: 150 });
     game.treasures[0].taken = true;
     game.treasuresTaken = 1;
   } else if (name === 'pans') {
@@ -49,6 +52,7 @@ export function applyShot(game, name) {
     game.projectiles.push({ x0: 520, y0: 356, x1: 760, y1: 470, t: 0.55 });
     game.rings.push({ x: 520, y: 356, r: 62, max: 105 });
     game.callout = { text: 'THE SHADOWLESS ARE HUNTING YOU', x: 520, y: 356, until: 999 };
+    game.allies[1].barkUntil = 999;
   } else if (name === 'clear') {
     place(game, 3, 7.4, [486, 500, -1.57], 'walk');
     game.hasHeart = true;

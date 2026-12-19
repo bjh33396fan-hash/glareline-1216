@@ -1,5 +1,5 @@
 // ROLE: the evidence rail — the lost shadow, detection state, warden
-// roster, legend, tools, and the not-the-girl hook across the top bar.
+// roster, ally faction help, legend, tools, and the not-the-girl hook.
 // The rail is framed as the salt-works ledger board: dark teal board,
 // timber edge against the painted field, gold rules and wooden tool
 // tags, so the evidence layer belongs to the same picture.
@@ -123,27 +123,28 @@ export function drawHud(ctx, game) {
     ['NOISE', game.player.noiseLabel],
     ['SHADOW PIN', game.hasHeart ? 'PULLED' : 'STILL PINNED'],
     ['TREASURES', `${game.treasuresTaken}/${game.treasures.length} this pan`],
+    ['ALLIES', game.player.allyCover ? 'WORKER COVER — HALF SEEN' : 'WORKER + DOG HELP YOU'],
   ];
   let y = VIEW.top + 138;
   for (const [name, value] of rows) {
     ctx.fillStyle = 'rgba(247,236,210,.62)';
     ctx.font = '700 12.5px Arial, sans-serif';
     ctx.fillText(name, x + 16, y);
-    ctx.fillStyle = value.includes('SHADE') || value === 'PULLED' ? '#8fe3b0' : PAPER;
+    ctx.fillStyle = value.includes('SHADE') || value === 'PULLED' || value.includes('COVER') ? '#8fe3b0' : PAPER;
     ctx.font = '800 14.5px Arial, sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText(value, x + 288, y);
     ctx.textAlign = 'left';
-    y += 19;
+    y += 17;
   }
 
-  y += 0;
+  y += 2;
   ctx.fillStyle = GOLD;
   ctx.font = '900 14px Arial, sans-serif';
   ctx.fillText('WARDENS ON THIS PAN', x + 16, y);
   y += 6;
   for (const guard of game.guards) {
-    y += 17.5;
+    y += 15.5;
     ctx.beginPath();
     ctx.arc(x + 24, y - 5, 6, 0, Math.PI * 2);
     ctx.fillStyle = guard.state === 'hunt' ? '#e8482c' : guard.suspicion > 34 ? GOLD : '#2ea8a0';
@@ -159,7 +160,7 @@ export function drawHud(ctx, game) {
     ctx.textAlign = 'left';
   }
 
-  y += 20;
+  y += 16;
   ctx.fillStyle = GOLD;
   ctx.font = '900 14px Arial, sans-serif';
   ctx.fillText('READ THE SALT', x + 16, y);
@@ -169,9 +170,10 @@ export function drawHud(ctx, game) {
     ['#ffffff', 'salt mound / cart / reed — cover'],
     ['#f49bb4', 'brine pool — slow and splashing'],
     ['#c73e2c', 'the girl in red — your lost host'],
+    ['#2e9e62', 'ALLY salt folk — cover + dog bark'],
   ];
   for (const [color, text] of legend) {
-    y += 16.5;
+    y += 14.5;
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.roundRect(x + 16, y - 11, 18, 13, 3);
@@ -184,23 +186,24 @@ export function drawHud(ctx, game) {
   }
 
   // STORY: six lines of stakes — you are the shadow, not the girl.
-  y += 20;
+  y += 15;
   ctx.fillStyle = GOLD;
   ctx.font = '900 13.5px Arial, sans-serif';
   ctx.fillText('STORY — YOU ARE THE SHADOW', x + 16, y);
   ctx.fillStyle = 'rgba(247,236,210,.92)';
   ctx.font = 'italic 700 12px Georgia, serif';
   for (const line of STORY.rail) {
-    y += 11;
+    y += 10;
     ctx.fillText(line, x + 16, y);
   }
-  y += 15;
+  y += 12;
   ctx.fillStyle = 'rgba(247,236,210,.8)';
   ctx.font = '700 12.5px Arial, sans-serif';
-  ctx.fillText(`${counts.pans} pans · ${counts.wardens} wardens · ${counts.sailShadows} sail-shadows`, x + 16, y);
-  ctx.fillText(`${counts.covers} covers · ${counts.pools} pools · ${counts.treasures} treasures · ${counts.tools} tools`, x + 16, y + 13);
+  ctx.fillText(`${counts.pans} pans · ${counts.wardens} wardens · ${counts.allies} allies`, x + 16, y);
+  ctx.fillText(`${counts.sailShadows} sail-shadows · ${counts.covers} covers · ${counts.pools} pools`, x + 16, y + 13);
+  ctx.fillText(`${counts.treasures} treasures · ${counts.tools} tools`, x + 16, y + 26);
 
-  y += 34;
+  y += 40;
   ctx.fillStyle = GOLD;
   ctx.font = '900 13px Arial, sans-serif';
   ctx.fillText('THE EIGHT PANS', x + 16, y);

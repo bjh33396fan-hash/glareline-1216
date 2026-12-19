@@ -1,5 +1,8 @@
 // ROLE: the stolen shadow and the eight salt pans as data — 36 wardens,
-// 18 sails, 48 covers, 24 brine pools, 24 treasures, 4 tools, counted here.
+// 16 allies, 18 sails, 48 covers, 24 brine pools, 24 treasures, 4 tools,
+// counted here. Two factions work every pan: the shadowless wardens
+// hunt you, and the salt folk are on your side — a sack-carrier whose
+// bulk hides you and a works dog whose bark pulls wardens away.
 //
 // THE STORY. You are not the girl in red. You are the shadow she lost
 // at noon, pinned to the salt by a Black Salt Heart in every pan. She
@@ -19,8 +22,8 @@ export const STORY = {
     'You are the shadow she lost',
     'at noon. Sail-shade is the only',
     'place you can breathe. Glare',
-    'tears you. The wardens cast no',
-    'shadows — they hunt yours.',
+    'tears you. Wardens hunt yours;',
+    'salt folk help — cover and bark.',
   ],
   ending: 'She looks down. For the first time, she sees you. Then she walks on — and you follow, as shadows do.',
   panEnding: 'One pin pulled. She still walks without you. The glare is closer.',
@@ -42,6 +45,13 @@ const pool = (x, y, rx = 92, ry = 46) => ({ x, y, rx, ry });
 const sail = (x, y, phase, speed = 0.14, reach = 265) => ({ x, y, phase, speed, reach, spread: 0.62 });
 const warden = (name, route, speed = 58) => ({ name, route, speed });
 const gem = (x, y, label) => ({ x, y, label });
+// The ally faction: one salt worker (cover — detection grows at half
+// rate beside his sacks) and one salt dog (bark — pulls the nearest
+// warden off to investigate) live on every pan. 8 pans × 2 = 16 allies.
+const allies = (wx, wy, dx, dy) => [
+  { kind: 'worker', name: 'Salt worker', x: wx, y: wy, help: 'cover' },
+  { kind: 'dog', name: 'Salt dog', x: dx, y: dy, help: 'bark' },
+];
 
 // Difficulty climbs pan by pan: 3, 4, 4, 5, 5, 4, 5 then 6 wardens on the
 // final pan, with the bell yard and mist terraces teaching the new tool.
@@ -59,6 +69,7 @@ export const LEVELS = [
       warden('Marn', [[150, 470], [430, 540], [620, 470]]),
     ],
     treasures: [gem(150, 250, 'rose salt'), gem(560, 330, 'glass salt'), gem(850, 430, 'smoked salt')],
+    allies: allies(880, 360, 818, 442),
   },
   {
     name: 'Brine Steps', sub: 'pink water, loud feet',
@@ -74,6 +85,7 @@ export const LEVELS = [
       warden('Holt', [[740, 90], [740, 280], [560, 280]]),
     ],
     treasures: [gem(330, 330, 'rose salt'), gem(640, 120, 'glass salt'), gem(150, 560, 'smoked salt')],
+    allies: allies(118, 300, 192, 382),
   },
   {
     name: 'The White Court', sub: 'two cones, one shadow',
@@ -89,6 +101,7 @@ export const LEVELS = [
       warden('Marn', [[140, 520], [420, 520], [420, 430]]),
     ],
     treasures: [gem(120, 110, 'rose salt'), gem(856, 110, 'glass salt'), gem(488, 300, 'smoked salt')],
+    allies: allies(908, 336, 852, 424),
   },
   {
     name: 'Carters Row', sub: 'hide between the salt carts',
@@ -105,6 +118,7 @@ export const LEVELS = [
       warden('Pru', [[330, 380], [330, 540], [120, 540]]),
     ],
     treasures: [gem(470, 260, 'rose salt'), gem(760, 350, 'glass salt'), gem(170, 560, 'smoked salt')],
+    allies: allies(498, 498, 578, 542),
   },
   {
     name: 'Three Sails', sub: 'shade everywhere, none of it still',
@@ -121,6 +135,7 @@ export const LEVELS = [
       warden('Sella', [[480, 300], [700, 300], [700, 460], [480, 460]]),
     ],
     treasures: [gem(520, 110, 'rose salt'), gem(300, 430, 'glass salt'), gem(840, 430, 'smoked salt')],
+    allies: allies(882, 468, 812, 522),
   },
   {
     name: 'Bell Yard', sub: 'sacks, barrels and a tolling decoy bell',
@@ -136,6 +151,7 @@ export const LEVELS = [
       warden('Cass', [[760, 420], [880, 540], [700, 540]]),
     ],
     treasures: [gem(120, 110, 'rose salt'), gem(560, 110, 'glass salt'), gem(860, 450, 'smoked salt')],
+    allies: allies(118, 178, 192, 252),
   },
   {
     name: 'Mist Terraces', sub: 'salt mist hides the red cloak',
@@ -152,6 +168,7 @@ export const LEVELS = [
       warden('Blythe', [[480, 300], [710, 300], [710, 460], [480, 460]]),
     ],
     treasures: [gem(520, 90, 'rose salt'), gem(300, 430, 'glass salt'), gem(850, 420, 'smoked salt')],
+    allies: allies(882, 178, 812, 252),
   },
   {
     name: 'Heart of the Glare', sub: 'the black heart, the brightest pan',
@@ -169,6 +186,7 @@ export const LEVELS = [
       warden('Sella', [[856, 560], [560, 560], [560, 450]]),
     ],
     treasures: [gem(110, 110, 'rose salt'), gem(866, 110, 'glass salt'), gem(488, 420, 'smoked salt')],
+    allies: allies(118, 428, 196, 502),
   },
 ];
 
@@ -176,6 +194,7 @@ export function countContent() {
   return {
     pans: LEVELS.length,
     wardens: LEVELS.reduce((n, l) => n + l.wardens.length, 0),
+    allies: LEVELS.reduce((n, l) => n + l.allies.length, 0),
     sailShadows: LEVELS.reduce((n, l) => n + l.sails.length, 0),
     covers: LEVELS.reduce((n, l) => n + l.covers.length, 0),
     pools: LEVELS.reduce((n, l) => n + l.pools.length, 0),

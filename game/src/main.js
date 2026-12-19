@@ -2,11 +2,14 @@
 // shadow she lost at noon, pinned pan by pan under Black Salt Hearts.
 // Ride her body through turning sail-shade, the only place you can
 // breathe, past 36 shadowless wardens who hunt loose shadows to wear.
-// Eight salt pans, thirty-six wardens, eighteen sail-shadows, forty-eight
-// covers, twenty-four brine pools, twenty-four treasures, four tools.
+// Eight salt pans, thirty-six wardens, sixteen allies, eighteen
+// sail-shadows, forty-eight covers, twenty-four brine pools,
+// twenty-four treasures, four tools. Two factions: wardens hunt you,
+// salt folk help you — worker cover, dog bark.
 
 import { LEVELS, WORLD, TOOLS, STORY, countContent } from './levels.js';
 import { spawnGuards, updateGuard, hearNoise } from './guards.js';
+import { spawnAllies, updateAllies } from './allies.js';
 import { inSailShadow } from './sailshadow.js';
 import { insideCover } from './vision.js';
 import { drawField, drawOverlay, spritesReady, VIEW } from './render.js';
@@ -24,9 +27,10 @@ const game = {
   levelIndex: 0,
   level: LEVELS[0],
   guards: [],
+  allies: [],
   covers: [],
   treasures: [],
-  player: { x: 0, y: 0, facing: 0, stance: 'walk', inShade: false, inMist: false, noiseLabel: 'QUIET' },
+  player: { x: 0, y: 0, facing: 0, stance: 'walk', inShade: false, inMist: false, allyCover: false, noiseLabel: 'QUIET' },
   time: 0,
   elapsed: 0,
   hasHeart: false,
@@ -56,6 +60,8 @@ function loadLevel(index, keepRun = false) {
   game.levelIndex = index;
   game.level = LEVELS[index];
   game.guards = spawnGuards(game.level);
+  game.allies = spawnAllies(game.level);
+  game.player.allyCover = false;
   game.covers = game.level.covers.map((cover) => ({ ...cover }));
   game.treasures = game.level.treasures.map((gem) => ({ ...gem, taken: false }));
   game.player.x = game.level.start[0];
@@ -163,6 +169,7 @@ function plantScreen() {
 function burstMist() {
   if (game.mode !== 'play' || game.toolStock.mist <= 0) return;
   game.toolStock.mist -= 1;
+  sfx.mist();
   game.mists.push({ x: game.player.x, y: game.player.y, r: 118, until: game.time + 5.5, born: game.time });
   for (const guard of game.guards) {
     if (guard.state === 'hunt') {
@@ -265,6 +272,10 @@ function update(dt) {
   game.mists = game.mists.filter((mist) => game.time < mist.until);
   game.player.inMist = game.mists.some((mist) => Math.hypot(game.player.x - mist.x, game.player.y - mist.y) < mist.r);
 
+  // Ally cry: black cat on even pans meows, salt dog on odd pans barks.
+  if (updateAllies(game, dt)) {
+    if (game.levelIndex % 2 === 0) sfx.meow(); else sfx.bark();
+  }
   for (const guard of game.guards) {
     updateGuard(guard, game, dt);
     if (guard.state === 'hunt' && Math.hypot(guard.x - game.player.x, guard.y - game.player.y) < 30) caught(guard);
@@ -334,7 +345,7 @@ if (shot && applyShot(game, shot)) {
 } else {
   const counts = countContent();
   game.banner = {
-    text: `${STORY.hook} — ${counts.pans} pans, ${counts.wardens} wardens, ${counts.sailShadows} sail-shadows`,
+    text: `${STORY.hook} — ${counts.pans} pans, ${counts.wardens} wardens, ${counts.allies} allies, ${counts.sailShadows} sail-shadows`,
     until: 4.6,
   };
   let last = performance.now();
