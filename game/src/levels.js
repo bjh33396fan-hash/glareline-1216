@@ -1,4 +1,30 @@
-// ROLE: the six salt pans as data — wardens, sails, cover, pools, treasures.
+// ROLE: the stolen shadow and the eight salt pans as data — 36 wardens,
+// 18 sails, 48 covers, 24 brine pools, 24 treasures, 4 tools, counted here.
+//
+// THE STORY. You are not the girl in red. You are the shadow she lost
+// at noon, pinned to the salt by a Black Salt Heart in every pan. She
+// walks on without you — no shadow at her feet — while you ride her
+// body like a borrowed coat, breathing only inside the turning
+// shadows of windmill sails, your only kin. In open glare you thin
+// and tear. The 36 wardens cast no shadows either: they gave theirs
+// up years ago, and now they hunt loose ones to wear through noon.
+// Pull each pan's Heart-pin, cross eight pans of white light, and
+// reach the place where you were taken — before she forgets she ever
+// had a shadow, and there is no one left to return to.
+export const STORY = {
+  hero: 'THE LOST SHADOW',
+  hook: 'You are not the girl in red — you are the shadow she lost at noon',
+  rail: [
+    'You are not the girl in red.',
+    'You are the shadow she lost',
+    'at noon. Sail-shade is the only',
+    'place you can breathe. Glare',
+    'tears you. The wardens cast no',
+    'shadows — they hunt yours.',
+  ],
+  ending: 'She looks down. For the first time, she sees you. Then she walks on — and you follow, as shadows do.',
+  panEnding: 'One pin pulled. She still walks without you. The glare is closer.',
+};
 
 export const WORLD = { w: 976, h: 610 };
 
@@ -6,6 +32,7 @@ export const TOOLS = [
   { id: 'pouch', key: 'CLICK', name: 'Salt pouch', stock: 4, blurb: 'clatter draws wardens away' },
   { id: 'mirror', key: 'Q', name: 'Mirror shard', stock: 2, blurb: 'flash blinds watching wardens' },
   { id: 'screen', key: 'F', name: 'Reed screen', stock: 2, blurb: 'plant instant cover behind you' },
+  { id: 'mist', key: 'G', name: 'Salt mist', stock: 2, blurb: 'burst of white mist breaks sight' },
 ];
 
 const mound = (x, y, r = 34) => ({ kind: 'mound', x, y, r });
@@ -16,9 +43,12 @@ const sail = (x, y, phase, speed = 0.14, reach = 265) => ({ x, y, phase, speed, 
 const warden = (name, route, speed = 58) => ({ name, route, speed });
 const gem = (x, y, label) => ({ x, y, label });
 
+// Difficulty climbs pan by pan: 3, 4, 4, 5, 5, 4, 5 then 6 wardens on the
+// final pan, with the bell yard and mist terraces teaching the new tool.
 export const LEVELS = [
   {
     name: 'First Pan', sub: 'learn the turning shade',
+    story: 'Ch.1 — Noon. You wake pinned to the salt. The girl in red walks on — without you.',
     start: [86, 522], heart: [862, 112], exit: [896, 512],
     sails: [sail(330, 300, 0.8, 0.15), sail(700, 360, 3.4, 0.12)],
     pools: [pool(210, 170), pool(560, 140, 108, 50), pool(760, 500)],
@@ -32,6 +62,7 @@ export const LEVELS = [
   },
   {
     name: 'Brine Steps', sub: 'pink water, loud feet',
+    story: 'Ch.2 — Pink brine holds her footprints. None of them are yours. You leave no prints.',
     start: [80, 96], heart: [880, 520], exit: [880, 96],
     sails: [sail(280, 430, 2.2, 0.16), sail(660, 220, 5.1, 0.13)],
     pools: [pool(300, 180, 120, 54), pool(560, 440, 120, 54), pool(820, 330, 96, 48)],
@@ -46,6 +77,7 @@ export const LEVELS = [
   },
   {
     name: 'The White Court', sub: 'two cones, one shadow',
+    story: 'Ch.3 — The sail-shadow whispers: we were all someone’s, once. Keep moving, little kin.',
     start: [488, 552], heart: [488, 84], exit: [902, 540],
     sails: [sail(488, 318, 5.4, 0.13, 290), sail(176, 452, 1.1, 0.17, 230)],
     pools: [pool(190, 150, 104, 50), pool(786, 150, 104, 50), pool(488, 470, 116, 44)],
@@ -60,6 +92,7 @@ export const LEVELS = [
   },
   {
     name: 'Carters Row', sub: 'hide between the salt carts',
+    story: 'Ch.4 — Look at the wardens’ feet. Nothing there. That is why they want you.',
     start: [76, 310], heart: [892, 310], exit: [892, 96],
     sails: [sail(340, 180, 4.0, 0.15), sail(650, 440, 0.4, 0.14)],
     pools: [pool(250, 470), pool(520, 150), pool(800, 500)],
@@ -75,6 +108,7 @@ export const LEVELS = [
   },
   {
     name: 'Three Sails', sub: 'shade everywhere, none of it still',
+    story: 'Ch.5 — Three sails, three borrowed shadows. Yours grows stronger. She grows paler.',
     start: [488, 556], heart: [110, 92], exit: [884, 92],
     sails: [sail(250, 300, 1.8, 0.16), sail(520, 210, 4.4, 0.13), sail(760, 400, 2.9, 0.15)],
     pools: [pool(400, 450, 110, 50), pool(680, 140, 100, 46), pool(160, 500, 90, 42)],
@@ -89,7 +123,39 @@ export const LEVELS = [
     treasures: [gem(520, 110, 'rose salt'), gem(300, 430, 'glass salt'), gem(840, 430, 'smoked salt')],
   },
   {
+    name: 'Bell Yard', sub: 'sacks, barrels and a tolling decoy bell',
+    story: 'Ch.6 — Bell yard. The wardens ring for noon, when loose shadows are easiest to catch.',
+    start: [84, 540], heart: [884, 104], exit: [884, 540],
+    sails: [sail(320, 320, 2.6, 0.15, 280), sail(690, 260, 5.8, 0.13, 260)],
+    pools: [pool(220, 180, 104, 48), pool(560, 470, 116, 50), pool(820, 350, 92, 44)],
+    covers: [mound(300, 460, 42), cart(500, 200, 116, 40), mound(720, 470, 40), reed(150, 330), cart(760, 130, 104, 38), mound(500, 360, 36)],
+    wardens: [
+      warden('Tamsin', [[220, 220], [520, 220], [520, 380], [220, 380]]),
+      warden('Orin', [[620, 120], [880, 240], [620, 320]]),
+      warden('Blythe', [[140, 470], [420, 540], [620, 470]]),
+      warden('Cass', [[760, 420], [880, 540], [700, 540]]),
+    ],
+    treasures: [gem(120, 110, 'rose salt'), gem(560, 110, 'glass salt'), gem(860, 450, 'smoked salt')],
+  },
+  {
+    name: 'Mist Terraces', sub: 'salt mist hides the red cloak',
+    story: 'Ch.7 — Mist terraces. Stay loose and free, or go back to following? She is forgetting you.',
+    start: [488, 556], heart: [104, 96], exit: [884, 96],
+    sails: [sail(270, 280, 0.6, 0.16, 270), sail(720, 380, 3.8, 0.14, 270)],
+    pools: [pool(430, 160, 112, 50), pool(660, 520, 104, 46), pool(180, 470, 96, 44)],
+    covers: [mound(380, 340, 42), mound(620, 240, 40), cart(250, 140, 110, 40), reed(800, 520), mound(880, 300, 36), cart(520, 470, 110, 38)],
+    wardens: [
+      warden('Wren', [[180, 200], [470, 200], [470, 360], [180, 360]]),
+      warden('Jory', [[560, 130], [870, 130], [870, 280]]),
+      warden('Tamsin', [[640, 430], [880, 520], [640, 550]]),
+      warden('Orin', [[120, 400], [340, 500], [120, 550]]),
+      warden('Blythe', [[480, 300], [710, 300], [710, 460], [480, 460]]),
+    ],
+    treasures: [gem(520, 90, 'rose salt'), gem(300, 430, 'glass salt'), gem(850, 420, 'smoked salt')],
+  },
+  {
     name: 'Heart of the Glare', sub: 'the black heart, the brightest pan',
+    story: 'Ch.8 — The brightest pan. One pin left between you and her feet. Make her look down.',
     start: [86, 540], heart: [488, 120], exit: [896, 540],
     sails: [sail(300, 330, 0.2, 0.15, 280), sail(680, 330, 3.0, 0.15, 280), sail(488, 470, 5.6, 0.12, 240)],
     pools: [pool(180, 160, 100, 48), pool(796, 160, 100, 48), pool(488, 300, 120, 52)],

@@ -1,7 +1,9 @@
-// GLARELINE — a top-down stealth game in a noon salt works, where the only shade
-// is the turning shadow of a windmill sail. Six salt pans, twenty-seven
-// glare-wardens, fourteen sail-shadows, thirty-six covers, eighteen treasures,
-// three tools. Steal the black salt heart and reach the exit gate unseen.
+// GLARELINE — you are not the girl in red, you are the shadow she
+// lost at noon, pinned to the salt by Black Salt Hearts. Ride her
+// body across eight pans, breathing only in turning sail-shade,
+// hunted by 36 wardens who cast no shadows and want yours to wear.
+// Eighteen sail-shadows, forty-eight covers, twenty-four brine pools,
+// twenty-four treasures, four tools. Stay in the shade or tear.
 // This program hands the game in: it copies game/ and screenshots/ beside this
 // file to /output and writes dossier.json with the vendored make.fun library.
 // Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output.

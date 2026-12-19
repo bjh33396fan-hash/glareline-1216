@@ -1,4 +1,5 @@
-// ROLE: glare-wardens — patrol, suspicion, investigation, hunt, and giving up.
+// ROLE: glare-wardens — patrol, suspicion, investigation, hunt, and giving
+// up; blinded by mirror flash and shut out entirely by salt mist.
 
 import { canSee } from './vision.js';
 
@@ -72,7 +73,8 @@ export function updateGuard(guard, game, dt) {
   const player = game.player;
   guard.lineTime = Math.max(0, guard.lineTime - dt);
   guard.blind = Math.max(0, guard.blind - dt);
-  guard.seeing = guard.blind <= 0 && canSee(guard, player.x, player.y, game.covers);
+  const inMist = (game.mists || []).some((mist) => Math.hypot(player.x - mist.x, player.y - mist.y) < mist.r);
+  guard.seeing = guard.blind <= 0 && !inMist && canSee(guard, player.x, player.y, game.covers);
 
   if (guard.seeing) {
     const dist = Math.hypot(player.x - guard.x, player.y - guard.y);

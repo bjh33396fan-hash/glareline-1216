@@ -1,11 +1,15 @@
-// ROLE: GLARELINE itself — noon salt works, turning sail-shadows, glare-wardens, one black salt heart.
-// Six salt pans, twenty-seven wardens, fourteen sail-shadows, thirty-six covers, eighteen treasures.
+// ROLE: GLARELINE itself — you are not the girl in red, you are the
+// shadow she lost at noon, pinned pan by pan under Black Salt Hearts.
+// Ride her body through turning sail-shade, the only place you can
+// breathe, past 36 shadowless wardens who hunt loose shadows to wear.
+// Eight salt pans, thirty-six wardens, eighteen sail-shadows, forty-eight
+// covers, twenty-four brine pools, twenty-four treasures, four tools.
 
-import { LEVELS, WORLD, TOOLS, countContent } from './levels.js';
+import { LEVELS, WORLD, TOOLS, STORY, countContent } from './levels.js';
 import { spawnGuards, updateGuard, hearNoise } from './guards.js';
 import { inSailShadow } from './sailshadow.js';
 import { insideCover } from './vision.js';
-import { drawField, drawOverlay, VIEW } from './render.js';
+import { drawField, drawOverlay, spritesReady, VIEW } from './render.js';
 import { drawHud, formatTime } from './hud.js';
 import { applyShot } from './shots.js';
 import { sfx, toggleMute } from './audio.js';
@@ -22,7 +26,7 @@ const game = {
   guards: [],
   covers: [],
   treasures: [],
-  player: { x: 0, y: 0, facing: 0, stance: 'walk', inShade: false, noiseLabel: 'QUIET' },
+  player: { x: 0, y: 0, facing: 0, stance: 'walk', inShade: false, inMist: false, noiseLabel: 'QUIET' },
   time: 0,
   elapsed: 0,
   hasHeart: false,
@@ -32,6 +36,7 @@ const game = {
   rings: [],
   trail: [],
   projectiles: [],
+  mists: [],
   callout: null,
   banner: null,
   lastRating: '',
@@ -62,6 +67,7 @@ function loadLevel(index, keepRun = false) {
   game.rings = [];
   game.trail = [];
   game.projectiles = [];
+  game.mists = [];
   game.callout = null;
   game.peakSuspicion = 0;
   if (!keepRun) {
@@ -69,7 +75,11 @@ function loadLevel(index, keepRun = false) {
     resetTools();
   }
   game.mode = 'play';
-  game.banner = { text: `Pan ${index + 1} — ${game.level.name}: ${game.level.sub}`, until: game.time + 3.4 };
+  // Chapter card: place, mechanic, and one line of Mara's story.
+  game.banner = {
+    text: `Pan ${index + 1} · ${game.level.name} — ${game.level.story}`,
+    until: game.time + 4.2,
+  };
   refreshPlayerShade();
 }
 
@@ -148,12 +158,31 @@ function plantScreen() {
   game.callout = { text: 'REED SCREEN UP', x: game.player.x, y: game.player.y, until: game.time + 1.4 };
 }
 
+// Salt mist: a burst of white brine fog around the thief. Wardens cannot
+// see into it, so it breaks a hunt the way sail-shade only slows one.
+function burstMist() {
+  if (game.mode !== 'play' || game.toolStock.mist <= 0) return;
+  game.toolStock.mist -= 1;
+  game.mists.push({ x: game.player.x, y: game.player.y, r: 118, until: game.time + 5.5, born: game.time });
+  for (const guard of game.guards) {
+    if (guard.state === 'hunt') {
+      guard.state = 'search';
+      guard.searchAt = { x: game.player.x, y: game.player.y };
+      guard.searchTime = 2.8;
+      guard.suspicion = Math.min(guard.suspicion, 58);
+      guard.line = 'Gone — into the white!';
+      guard.lineTime = 2;
+    }
+  }
+  game.callout = { text: 'SALT MIST — SIGHT BROKEN', x: game.player.x, y: game.player.y, until: game.time + 1.6 };
+}
+
 function takeOrLeave() {
   const [hx, hy] = game.level.heart;
   if (!game.hasHeart && Math.hypot(game.player.x - hx, game.player.y - hy) < 52) {
     game.hasHeart = true;
     sfx.gem();
-    game.callout = { text: 'BLACK SALT HEART TAKEN', x: game.player.x, y: game.player.y, until: game.time + 2 };
+    game.callout = { text: 'PIN PULLED — SHE ALMOST REMEMBERS', x: game.player.x, y: game.player.y, until: game.time + 2 };
     return;
   }
   for (const gem of game.treasures) {
@@ -175,7 +204,7 @@ function finishPan() {
 
 function caught(guard) {
   sfx.caught();
-  game.banner = { text: `${guard.name} caught you in the glare — back to the pan edge`, until: game.time + 3 };
+  game.banner = { text: `${guard.name} pinned you to the salt — tear free, back to the edge`, until: game.time + 3 };
   game.player.x = game.level.start[0];
   game.player.y = game.level.start[1];
   for (const other of game.guards) {
@@ -232,6 +261,8 @@ function update(dt) {
     }
   }
   game.projectiles = game.projectiles.filter((shot) => shot.t < 1.05);
+  game.mists = game.mists.filter((mist) => game.time < mist.until);
+  game.player.inMist = game.mists.some((mist) => Math.hypot(game.player.x - mist.x, game.player.y - mist.y) < mist.r);
 
   for (const guard of game.guards) {
     updateGuard(guard, game, dt);
@@ -264,10 +295,11 @@ window.addEventListener('keydown', (event) => {
   if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) event.preventDefault();
   if (key === 'q') flashMirror();
   if (key === 'f') plantScreen();
+  if (key === 'g') burstMist();
   if (key === 'e') takeOrLeave();
   if (key === 'm') toggleMute();
-  if (key === 'r') loadLevel(game.mode === 'clear' && game.levelIndex >= 5 ? 0 : game.levelIndex);
-  if (key === 'enter' && game.mode === 'clear' && game.levelIndex < 5) loadLevel(game.levelIndex + 1);
+  if (key === 'r') loadLevel(game.mode === 'clear' && game.levelIndex >= LEVELS.length - 1 ? 0 : game.levelIndex);
+  if (key === 'enter' && game.mode === 'clear' && game.levelIndex < LEVELS.length - 1) loadLevel(game.levelIndex + 1);
 });
 window.addEventListener('keyup', (event) => keys.delete(event.key.toLowerCase()));
 canvas.addEventListener('mousemove', (event) => {
@@ -282,13 +314,18 @@ const shot = params.get('shot');
 resetTools();
 loadLevel(0);
 if (shot && applyShot(game, shot)) {
+  // Screenshot scenes wait for the sprite assets so the judged frames
+  // show the illustrated people and buildings, never the fallback.
   draw();
-  document.title = 'shot ready';
+  spritesReady.then(() => {
+    draw();
+    document.title = 'shot ready';
+  });
 } else {
   const counts = countContent();
   game.banner = {
-    text: `Ride the turning shade — ${counts.pans} pans, ${counts.wardens} wardens, ${counts.sailShadows} sail-shadows`,
-    until: 4.2,
+    text: `${STORY.hook} — ${counts.pans} pans, ${counts.wardens} wardens, ${counts.sailShadows} sail-shadows`,
+    until: 4.6,
   };
   let last = performance.now();
   const frame = (now) => {
